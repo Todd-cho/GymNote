@@ -1,181 +1,40 @@
 <!doctype html>
 <html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>짐노트</title>
-    <link rel="icon" href="icon-192-gn3.png" type="image/png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-gn3.png" />
-    <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-gn3.png" />
-    <link rel="manifest" href="manifest.webmanifest?v=gn4" />
-    <meta name="theme-color" content="#ffffff" />
-    <meta name="apple-mobile-web-app-title" content="짐노트" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <div class="phone-app">
-      <div class="rest-banner hidden" id="restBanner" aria-live="polite">
-        <span>휴식</span>
-        <strong id="restCountdown">01:30</strong>
-        <button id="stopTimerButton" type="button">끝내기</button>
-      </div>
-
-      <section class="screen active" id="homeScreen">
-        <header class="app-header">
-          <div>
-            <p class="muted">오늘 루틴</p>
-            <h1 id="routineName">Day 1a</h1>
-          </div>
-          <label class="rest-setting">
-            쉬는시간
-            <select id="restSeconds"></select>
-          </label>
-        </header>
-
-        <p class="routine-summary" id="todayRoutineSummary">루틴에 추가된 운동만 표시됩니다.</p>
-        <div class="exercise-list" id="exerciseList"></div>
-
-        <button class="finish-workout" id="finishWorkoutButton" type="button">운동 종료</button>
-      </section>
-
-      <section class="screen sheet" id="routineScreen">
-        <header class="app-header">
-          <div>
-            <p class="muted">루틴 관리</p>
-            <h2>오늘 할 루틴</h2>
-          </div>
-        </header>
-
-        <form class="routine-form" id="routineForm">
-          <input id="routineTitle" type="text" placeholder="루틴 제목: Push Day" autocomplete="off" />
-          <button type="submit">추가</button>
-        </form>
-
-        <div class="routine-list" id="routineList"></div>
-
-        <section class="routine-editor hidden" id="routineEditor">
-          <header class="editor-header">
-            <button class="back-small" id="closeRoutineEditor" type="button">‹</button>
-            <div>
-              <p class="muted">루틴 편집</p>
-              <input id="editingRoutineTitle" class="routine-title-edit" type="text" autocomplete="off" />
-            </div>
-          </header>
-
-          <div class="selected-exercises" id="selectedRoutineExercises"></div>
-          <form class="exercise-add-form" id="inlineExerciseForm">
-            <input id="inlineExerciseName" type="text" placeholder="운동 검색 또는 새 운동 이름" autocomplete="off" />
-            <button type="submit">운동 추가</button>
-          </form>
-          <div class="category-strip" id="routineCategoryStrip"></div>
-          <div class="exercise-list routine-exercise-list" id="routineExercisePicker"></div>
-          <button class="save-routine" id="saveRoutineButton" type="button">저장</button>
-        </section>
-      </section>
-
-      <section class="screen" id="detailScreen">
-        <header class="detail-top">
-          <button class="back-button" id="backButton" type="button" aria-label="뒤로">‹</button>
-          <h2 id="detailRoutineName">Day 1a</h2>
-          <span></span>
-        </header>
-
-        <section class="exercise-hero" id="exerciseHero" role="button" tabindex="0" aria-label="운동 목록으로 돌아가기">
-          <div>
-            <h3 id="detailExerciseName">운동</h3>
-            <span class="done-pill" id="completionPill">0/0 완료</span>
-          </div>
-          <button class="more-button" type="button" aria-label="더 보기">⋮</button>
-        </section>
-
-        <div class="detail-actions">
-          <label class="rest-setting detail-rest-setting">
-            쉬는시간
-            <select id="detailRestSeconds"></select>
-          </label>
-          <div class="unit-toggle" aria-label="단위">
-            <button class="active" type="button">kg</button>
-            <button type="button">lbs</button>
-          </div>
-        </div>
-
-        <form class="set-form" id="setForm">
-          <section class="set-section">
-            <div class="set-list" id="warmupSetList"></div>
-          </section>
-
-          <section class="set-section">
-            <div class="set-list" id="topSetList"></div>
-          </section>
-
-          <section class="set-section">
-            <div class="set-list" id="workingSetList"></div>
-          </section>
-
-          <div class="set-actions">
-            <button id="addSetButton" type="button">+ 세트 추가</button>
-            <button id="removeSetButton" type="button">- 세트 삭제</button>
-          </div>
-        </form>
-      </section>
-
-      <nav class="bottom-nav">
-        <button class="active" data-view="home" type="button">기록</button>
-        <button data-view="routine" type="button">루틴</button>
-        <button data-view="calendar" type="button">달력</button>
-        <button data-view="progress" type="button">그래프</button>
-      </nav>
-
-      <section class="screen sheet" id="calendarScreen">
-        <header class="app-header">
-          <div>
-            <p class="muted">월간 기록</p>
-            <h2 id="calendarMonthLabel"></h2>
-          </div>
-          <div class="month-controls">
-            <button id="prevMonth" type="button">‹</button>
-            <button id="nextMonth" type="button">›</button>
-          </div>
-        </header>
-        <div class="calendar-grid" id="calendarGrid"></div>
-        <div class="day-detail">
-          <h3 id="selectedDayTitle">날짜를 선택하세요</h3>
-          <div id="dayLogList"></div>
-        </div>
-      </section>
-
-      <section class="screen sheet" id="progressScreen">
-        <header class="app-header">
-          <div>
-            <p class="muted">종목별 변화</p>
-            <h2>최고 중량 추이</h2>
-          </div>
-          <select id="progressExercise"></select>
-        </header>
-        <canvas id="progressChart" width="760" height="420"></canvas>
-        <p class="progress-summary" id="progressSummary"></p>
-      </section>
-    </div>
-
-    <dialog id="exerciseDialog">
-      <form method="dialog" id="exerciseForm">
-        <h3>종목 추가</h3>
-        <label>
-          부위
-          <select id="newExerciseCategory"></select>
-        </label>
-        <label>
-          운동 이름
-          <input id="newExerciseName" type="text" placeholder="예: 머신 펙덱" autocomplete="off" required />
-        </label>
-        <div class="dialog-actions">
-          <button value="cancel" type="button" id="cancelExercise">취소</button>
-          <button value="confirm" type="submit">추가</button>
-        </div>
-      </form>
-    </dialog>
-
-    <script src="app.js"></script>
-  </body>
-</html>
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>짐노트</title><link rel="icon" href="icon-192-gn3.png"><link rel="apple-touch-icon" href="apple-touch-icon-gn3.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f7f8fa"><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+<header class="header"><a class="brand" href="./">짐노트<span>GYM NOTE</span></a><button id="exportButton" class="secondary">기록 내보내기</button></header>
+<nav aria-label="페이지"><button data-view="home" class="active">운동 메모</button><button data-view="routine">루틴 만들기</button></nav>
+<p id="status" role="status"></p>
+<section id="homeScreen">
+<div class="note-tools">
+  <label class="date-label">기록 날짜<input id="date" type="date"></label>
+  <div class="rest-controls"><label>쉬는 시간<select id="restSeconds"><option value="30">00:30</option><option value="60">01:00</option><option value="90" selected>01:30</option><option value="120">02:00</option><option value="180">03:00</option><option value="240">04:00</option><option value="300">05:00</option></select></label><button id="startTimer" type="button">시작</button><output id="restCountdown" role="timer" aria-label="남은 쉬는 시간">01:30</output></div>
+</div>
+<p id="timerStatus" role="status"></p>
+<form id="exerciseNameForm" class="exercise-name-form"><input id="exerciseName" aria-label="운동 이름" placeholder="운동 이름을 적어주세요" autocomplete="off" required><button type="submit">추가</button></form>
+<div id="exerciseList"></div>
+<div class="save-bar"><span id="saveState">기록을 시작해 보세요</span><button id="saveButton">저장</button></div>
+</section>
+<section id="routineScreen" hidden>
+  <header class="routine-header"><p class="eyebrow">루틴 관리</p><h1>오늘 할 루틴</h1></header>
+  <form id="routineForm" class="toolbar"><input id="routineTitle" placeholder="루틴 제목: Push Day" aria-label="새 루틴 이름" required><button>추가</button></form>
+  <div id="routineList"></div>
+  <section id="routineEditor" hidden>
+    <div class="editor-heading"><button id="closeRoutineEditor" type="button" class="secondary" aria-label="루틴 목록으로 돌아가기">‹</button><label>루틴 편집<input id="editingTitle" aria-label="루틴 이름"></label></div>
+    <div id="routineItems" class="selected-exercises"></div>
+    <form id="inlineExerciseForm" class="toolbar"><input id="inlineExerciseName" placeholder="운동 검색 또는 새 운동 이름" aria-label="루틴 운동 검색 또는 추가" autocomplete="off"><button>운동 추가</button></form>
+    <div id="routineCategoryStrip" class="category-strip"></div>
+    <div id="routineExercisePicker" class="routine-exercise-list"></div>
+    <button id="saveRoutine" class="save-routine">저장</button>
+  </section>
+</section>
+</main>
+<dialog id="message"><h2 id="messageTitle"></h2><p id="messageText"></p><button id="confirmMessage">확인</button></dialog>
+<dialog id="exportDialog"><h2>전체 운동 기록</h2><p>저장된 모든 날짜의 운동을 종목별로 모읍니다. PDF는 인쇄 화면에서 ‘PDF로 저장’을 선택하세요.</p><p>ChatGPT에 파일을 첨부해 기록에 관해 질문할 수 있어요.</p><div class="export-actions"><button id="printButton">PDF로 저장 / 인쇄</button><button id="textButton" class="secondary">텍스트 파일 다운로드</button><button id="closeExport" class="secondary">닫기</button></div></dialog>
+<section id="printReport"></section>
+<script src="catalog.js"></script><script src="app.js"></script>
+</body></html>
