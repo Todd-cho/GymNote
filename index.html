@@ -7,7 +7,7 @@
 <body>
 <main class="app">
 <header class="header"><a class="brand" href="./">짐노트<span>GYM NOTE</span></a><button id="exportButton" class="secondary">기록 내보내기</button></header>
-<nav aria-label="페이지"><button data-view="home" class="active">운동 메모</button><button data-view="routine">루틴 만들기</button></nav>
+<nav aria-label="페이지"><button data-view="home" class="active">운동 메모</button><button data-view="routine">루틴 만들기</button><button data-view="history">운동 기록</button></nav>
 <p id="status" role="status"></p>
 <section id="homeScreen">
 <div class="note-tools">
@@ -15,9 +15,9 @@
   <div class="rest-controls"><label>쉬는 시간<select id="restSeconds"><option value="30">00:30</option><option value="60">01:00</option><option value="90" selected>01:30</option><option value="120">02:00</option><option value="180">03:00</option><option value="240">04:00</option><option value="300">05:00</option></select></label><button id="startTimer" type="button">시작</button><output id="restCountdown" role="timer" aria-label="남은 쉬는 시간">01:30</output></div>
 </div>
 <p id="timerStatus" role="status"></p>
-<form id="exerciseNameForm" class="exercise-name-form"><input id="exerciseName" aria-label="운동 이름" placeholder="운동 이름을 적어주세요" autocomplete="off" required><button type="submit">추가</button></form>
+<div class="exercise-entry"><form id="exerciseNameForm" class="exercise-name-form"><input id="exerciseName" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="exerciseSuggestions" aria-label="운동 이름" placeholder="운동 이름을 적어주세요" autocomplete="off" required><button type="submit">추가</button></form><div id="exerciseSuggestions" role="listbox" aria-label="추천 운동" hidden></div></div>
 <div id="exerciseList"></div>
-<div class="save-bar"><span id="saveState">기록을 시작해 보세요</span><button id="saveButton">저장</button></div>
+<div class="save-bar"><span id="saveState">기록을 시작해 보세요</span><button id="saveButton">최종 저장</button></div>
 </section>
 <section id="routineScreen" hidden>
   <header class="routine-header"><p class="eyebrow">루틴 관리</p><h1>오늘 할 루틴</h1></header>
@@ -32,9 +32,10 @@
     <button id="saveRoutine" class="save-routine">저장</button>
   </section>
 </section>
+<section id="historyScreen" hidden><p class="eyebrow">최종 저장한 운동</p><h1>운동 기록</h1><p id="historyCount" class="history-count"></p><div id="historyList"></div></section>
 </main>
 <dialog id="message"><h2 id="messageTitle"></h2><p id="messageText"></p><button id="confirmMessage">확인</button></dialog>
-<dialog id="exportDialog"><h2>전체 운동 기록</h2><p>저장된 모든 날짜의 운동을 종목별로 모읍니다. PDF는 인쇄 화면에서 ‘PDF로 저장’을 선택하세요.</p><p>ChatGPT에 파일을 첨부해 기록에 관해 질문할 수 있어요.</p><div class="export-actions"><button id="printButton">PDF로 저장 / 인쇄</button><button id="textButton" class="secondary">텍스트 파일 다운로드</button><button id="closeExport" class="secondary">닫기</button></div></dialog>
+<dialog id="exportDialog"><h2>전체 운동 기록</h2><p>최종 저장한 모든 운동을 종목별로 모읍니다. 종목별 중간 저장은 포함하지 않습니다. PDF는 인쇄 화면에서 ‘PDF로 저장’을 선택하세요.</p><p>ChatGPT에 파일을 첨부해 기록에 관해 질문할 수 있어요.</p><div class="export-actions"><button id="printButton">PDF로 저장 / 인쇄</button><button id="textButton" class="secondary">텍스트 파일 다운로드</button><button id="closeExport" class="secondary">닫기</button></div></dialog>
 <section id="printReport"></section>
 <script src="catalog.js"></script><script src="app.js"></script>
 </body></html>

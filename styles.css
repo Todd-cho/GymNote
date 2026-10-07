@@ -138,3 +138,24 @@ dialog h2 { margin-top: 0; }
   #printReport thead { display: table-header-group; }
   #printReport p { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
+.exercise-entry { position: relative; }
+#exerciseSuggestions { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; background: white; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #183f2414; max-height: 280px; overflow-y: auto; }
+#exerciseSuggestions button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; background: white; color: #26332e; text-align: left; font-size: 14px; font-weight: 500; border-radius: 0; }
+#exerciseSuggestions button:hover, #exerciseSuggestions [aria-selected="true"] { background: var(--soft); }
+#exerciseSuggestions small { color: #89928d; font-size: 11px; flex-shrink: 0; }
+.exercise-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
+.exercise-footer .remove-exercise { margin: 0; }
+.exercise-footer button { font-size: 12px; }
+.history-count { font-size: 12px; color: #89928d; }
+.history-card { border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; overflow: hidden; }
+.history-card summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 16px; list-style: none; }
+.history-card summary::-webkit-details-marker { display: none; }
+.history-card small { display: block; color: #89928d; font-size: 11px; margin-top: 4px; }
+.history-content { padding: 0 16px 16px; }
+.history-content h3 { font-size: 14px; margin: 18px 0 10px; }
+.history-note { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.history-content table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+.history-content th, .history-content td { text-align: left; padding: 9px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
+.history-content th { font-weight: 500; color: #89928d; }
+.history-content th:first-child { width: 12%; }
+.history-content th:nth-child(2), .history-content th:nth-child(3) { width: 22%; }

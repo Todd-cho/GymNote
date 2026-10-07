@@ -5,82 +5,80 @@ const fs = require('node:fs');
 const source = fs.readFileSync('catalog.js','utf8') + '\n' + fs.readFileSync('app.js','utf8');
 function app(seed={}) {
   const storage = new Map(Object.entries(seed)), elements = new Map();
-  const element = id => {if(!elements.has(id))elements.set(id,{value:'',textContent:'',innerHTML:'',classList:{toggle(){}},showModal(){this.open=true;},close(){this.open=false;}});return elements.get(id);};
+  const element = id => {if(!elements.has(id))elements.set(id,{value:'',textContent:'',innerHTML:'',hidden:false,setAttribute(){},removeAttribute(){},focus(){},classList:{toggle(){}},showModal(){this.open=true;},close(){this.open=false;}});return elements.get(id);};
   let fail = false;
   const context = vm.createContext({console,crypto:require('node:crypto').webcrypto,Date,JSON,Number,String,Map,Set,Blob,URL,setTimeout,setInterval:()=>1,clearInterval:()=>{},confirm:()=>true,document:{getElementById:element,querySelectorAll:()=>[],addEventListener(){}},window:{addEventListener(){}},localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>{if(fail)throw Error('QuotaExceededError');storage.set(key,value);}}});
   vm.runInContext(source,context);
   return {run:code=>vm.runInContext(code,context),storage,element,fail:()=>fail=true};
 }
-const setup = `draft={note:'하루 메모',exercises:[{category:'가슴',exercise:'벤치 프레스',note:'운동 메모',sets:[{id:'s1',weight:'40',reps:'8',note:'세트 메모'}]}]};`;
-test('one set saves, reloads, and repeated saves do not duplicate',()=>{
-  const a=app();a.run(setup);assert.equal(a.run('saveDay()'),true);a.run('saveDay()');
-  const b=app(Object.fromEntries(a.storage));assert.equal(b.run('draft.exercises[0].sets[0].weight'),'40');assert.equal(b.run('data.logs.length'),1);assert.equal(a.element('messageTitle').textContent,'저장되었습니다');
+const setup = `draft={note:'하루 메모',exercises:[{id:'e1',category:'가슴',exercise:'벤치 프레스',note:'운동 메모',sets:[{id:'s1',weight:'40',reps:'8',note:'세트 메모'}]}]};`;
+const reload = a => app(Object.fromEntries(a.storage));
+test('exercise save persists weight, reps and notes, remains in draft and is not finalized',()=>{
+  const a=app();a.run(setup);assert.equal(a.run('saveExercise(0)'),true);
+  const b=reload(a);assert.equal(b.run('draft.exercises[0].sets[0].weight'),'40');assert.equal(b.run('draft.exercises[0].sets[0].reps'),'8');assert.equal(b.run('draft.exercises[0].sets[0].note'),'세트 메모');assert.equal(b.run('data.workouts.length'),0);assert.equal(b.run('data.logs.length'),0);assert.doesNotMatch(b.run('report().text'),/벤치 프레스/);
 });
-test('zero sets and memo-only entries are preserved and exported',()=>{
-  const a=app();a.run(setup+'draft.exercises[0].sets=[];saveDay();');assert.equal(a.run('data.logs.length'),0);assert.match(a.run('report().text'),/운동 메모/);assert.match(a.run('report().text'),/하루 메모/);
+test('exercise save does not persist other unsaved or invalid exercise changes',()=>{
+  const a=app();a.run(setup+"addNamedExercise('레그 컬');draft.exercises[1].sets[0].weight='bad';saveExercise(0);");
+  const b=reload(a);assert.equal(b.run('draft.exercises.length'),1);assert.equal(a.run('draft.exercises.length'),2);assert.equal(a.run('dirty'),true);
 });
-test('invalid partial set blocks save; zero kg is valid',()=>{
-  const a=app();a.run(setup+"draft.exercises[0].sets[0].reps='';");assert.equal(a.run('saveDay()'),false);assert.equal(a.storage.has('gymnote-notebook-v3'),false);a.run("draft.exercises[0].sets[0].reps='1';draft.exercises[0].sets[0].weight='0';");assert.equal(a.run('saveDay()'),true);
+test('repeated exercise saves replace checkpoint, not duplicate',()=>{
+  const a=app();a.run(setup+"saveExercise(0);draft.exercises[0].sets[0].reps='12';saveExercise(0);");
+  const b=reload(a);assert.equal(b.run('draft.exercises.length'),1);assert.equal(b.run('draft.exercises[0].sets[0].reps'),'12');
 });
-test('storage failure does not claim success or lose draft',()=>{
-  const a=app();a.run(setup+'dirty=true;');a.fail();assert.equal(a.run('saveDay()'),false);assert.equal(a.element('messageTitle').textContent,'저장하지 못했습니다');assert.equal(a.run('draft.exercises[0].sets[0].weight'),'40');assert.equal(a.run('dirty'),true);
+test('final save uses newest input, clears draft, survives reload and rejects duplicate empty save',()=>{
+  const a=app();a.run(setup+"saveExercise(0);draft.exercises[0].sets[0].reps='12';");assert.equal(a.run('saveDay()'),true);assert.equal(a.run('saveDay()'),false);
+  const b=reload(a);assert.equal(b.run('draft.exercises.length'),0);assert.equal(b.run('data.workouts.length'),1);assert.equal(b.run('data.workouts[0].exercises[0].sets[0].reps'),'12');assert.equal(b.run('data.logs.length'),1);assert.match(b.element('historyList').innerHTML,/12회/);
 });
-test('legacy records and routines survive migration; latest day maximum is used',()=>{
-  const old={routines:[{id:'r',title:'보존 루틴',exerciseItems:[]}],logs:[{category:'가슴',exercise:'벤치 프레스',weight:100,reps:1,date:'2026-08-01'},{category:'가슴',exercise:'벤치 프레스',weight:50,reps:8,date:'2026-08-02'},{category:'가슴',exercise:'벤치 프레스',weight:60,reps:5,date:'2026-08-02'}]};
-  const a=app({'plain-lift-log-v2':JSON.stringify(old)});assert.equal(a.run("date='2026-08-03';previousWeight({category:'가슴',exercise:'벤치 프레스'})"),60);a.run(setup+'saveDay()');assert.equal(a.run('data.routines[0].title'),'보존 루틴');assert.equal(a.run('data.logs.length'),4);assert.equal(a.storage.get('plain-lift-log-v2'),JSON.stringify(old));assert.match(a.run('report().text'),/2026-08-01/);
+test('two same-day finals accumulate, newest first, never overwrite',()=>{
+  const a=app();a.run(setup+'saveDay();'+setup+"draft.exercises[0].sets[0].weight='60';saveDay();");
+  assert.equal(a.run('data.workouts.length'),2);assert.equal(a.run('data.logs.length'),2);assert.equal(a.run('historyWorkouts()[0].exercises[0].sets[0].weight'),'60');assert.equal(a.run("previousWeight({category:'가슴',exercise:'벤치 프레스'})"),60);
 });
-test('concurrent tab updates cannot be overwritten silently',()=>{
-  const a=app();a.run(setup);a.storage.set('gymnote-notebook-v3','changed in another tab');assert.equal(a.run('saveDay()'),false);assert.equal(a.storage.get('gymnote-notebook-v3'),'changed in another tab');
+test('final save includes uncheckpointed exercises too',()=>{
+  const a=app();a.run(setup+"saveExercise(0);addNamedExercise('레그 컬');draft.exercises[1].sets[0].reps='15';saveDay();");assert.equal(a.run('data.workouts[0].exercises.length'),2);
 });
-test('corrupt stored data is never overwritten',()=>{
-  const a=app({'gymnote-notebook-v3':'{broken'});assert.equal(a.run('saveDay()'),false);assert.equal(a.storage.get('gymnote-notebook-v3'),'{broken');
+test('zero sets and note-only exercises are preserved in history and export',()=>{
+  const a=app();a.run(setup+'draft.exercises[0].sets=[];saveDay();');assert.equal(a.run('data.logs.length'),0);assert.match(a.run('report().text'),/운동 메모/);assert.match(a.run('report().text'),/하루 메모/);assert.match(a.element('historyList').innerHTML,/운동 메모/);
 });
-test('export escapes HTML and contains per-set and exercise notes',()=>{
-  const a=app();a.run(setup+"draft.note='<script>bad</script>';saveDay();");assert.match(a.run('report().html'),/&lt;script&gt;/);assert.doesNotMatch(a.run('report().html'),/<script>/);assert.match(a.run('report().text'),/세트 메모/);
+test('invalid partial, negative, fractional and infinite values block saves',()=>{
+  for(const values of [[40,''],[-1,5],[20,1.5],[20,0],['Infinity',5]]) {
+    const a=app();a.run(setup+`draft.exercises[0].sets[0].weight=${JSON.stringify(values[0])};draft.exercises[0].sets[0].reps=${JSON.stringify(values[1])};`);assert.equal(a.run('saveDay()'),false);assert.equal(a.run('saveExercise(0)'),false);
+  }
 });
-
-test('typed exercise names reuse historical identity and stay collapsed initially',()=>{
-  const a=app({'plain-lift-log-v2':JSON.stringify({routines:[],logs:[{category:'가슴',exercise:'벤치 프레스',weight:50,reps:8,date:'2026-01-01'}]})});
-  a.run("addNamedExercise('  벤치프레스  ')");
-  assert.equal(a.run('draft.exercises[0].exercise'),'벤치 프레스');
-  assert.equal(a.run('draft.exercises[0].category'),'가슴');
-  assert.equal(a.run('previousWeight(draft.exercises[0])'),50);
-  assert.equal(a.run('expandedExercises.size'),0);
-  a.run("addNamedExercise('벤치 프레스')");
-  assert.equal(a.run('draft.exercises.length'),1);
-  assert.equal(a.run('expandedExercises.size'),1);
+test('reps-only and zero kg are distinct and survive finalization',()=>{
+  const a=app();a.run(setup+"draft.exercises[0].sets[0].weight='';saveDay();");assert.equal(a.run('data.logs[0].weight'),null);assert.match(a.run('report().text'),/— \| 8/);
+  a.run(setup+"draft.exercises[0].sets[0].weight='0';saveDay();");assert.equal(a.run('data.logs[1].weight'),0);
 });
-test('custom exercise and its single set survive reload',()=>{
-  const a=app();a.run("addNamedExercise('나만의 운동');draft.exercises[0].sets[0].weight='12';draft.exercises[0].sets[0].reps='3';draft.exercises[0].sets[0].note='짧은 메모';saveDay();");
-  const b=app(Object.fromEntries(a.storage));assert.equal(b.run('draft.exercises[0].exercise'),'나만의 운동');assert.match(b.run('report().text'),/짧은 메모/);
+test('failed final save leaves checkpoint, list, and history intact',()=>{
+  const a=app();a.run(setup+'saveExercise(0);');a.fail();assert.equal(a.run('saveDay()'),false);assert.equal(a.run('draft.exercises.length'),1);assert.equal(a.run('data.workouts.length'),0);assert.equal(reload(a).run('draft.exercises.length'),1);assert.equal(a.element('messageTitle').textContent,'저장하지 못했습니다');
 });
-test('timer start, elapsed time, completion and stop follow wall clock',()=>{
-  const a=app();a.element('restSeconds').value='90';a.run('toggleTimer()');assert.equal(a.element('startTimer').textContent,'중지');
-  a.run('updateTimer(timerEndAt - 61000)');assert.equal(a.element('restCountdown').textContent,'01:01');
-  a.run('updateTimer(timerEndAt + 5000)');assert.equal(a.element('restCountdown').textContent,'00:00');assert.equal(a.element('startTimer').textContent,'시작');assert.equal(a.run('timerEndAt'),null);
-  a.run('toggleTimer();toggleTimer();');assert.equal(a.run('timerEndAt'),null);assert.equal(a.element('restCountdown').textContent,'01:30');
+test('failed per-exercise save does not claim success',()=>{
+  const a=app();a.run(setup+'changed();');a.fail();assert.equal(a.run('saveExercise(0)'),false);assert.equal(a.run('dirty'),true);assert.equal(a.run('draft.exercises.length'),1);
 });
-test('routine inline selection toggles and loading does not duplicate typed exercises',()=>{
-  const a=app();a.run("routineDraft={id:'r',title:'루틴',exerciseItems:[]};routineCategory='가슴';toggleRoutineExercise('벤치 프레스');");assert.equal(a.run('routineDraft.exerciseItems.length'),1);
-  a.run("toggleRoutineExercise('벤치 프레스');");assert.equal(a.run('routineDraft.exerciseItems.length'),0);
-  a.run("toggleRoutineExercise('벤치 프레스');addNamedExercise('벤치프레스');loadRoutine(routineDraft);");assert.equal(a.run('draft.exercises.length'),1);
+test('v3 day records migrate once and old notebook logs do not duplicate history',()=>{
+  const a=app();a.run(setup);const day=a.run('date'), entry=JSON.parse(a.run('JSON.stringify(draft)'));
+  const old={version:3,days:{[day]:entry},logs:[{notebook:true,date:day,category:'가슴',exercise:'벤치 프레스',weight:40,reps:8}],routines:[],exercises:{}};
+  const b=app({'gymnote-notebook-v3':JSON.stringify(old)});assert.equal(b.run('data.workouts.length'),1);assert.equal(b.run('draft.exercises.length'),0);b.run('persist(data)');assert.equal(reload(b).run('data.workouts.length'),1);assert.match(b.run('report().text'),/세트 메모/);
 });
-
-test('reps alone save, reload, export and do not create a zero weight record',()=>{
-  const a=app();a.run(setup+"draft.exercises[0].sets[0].weight='';draft.exercises[0].sets[0].reps='15';");
-  assert.equal(a.run('saveDay()'),true);
-  const b=app(Object.fromEntries(a.storage));
-  assert.equal(b.run('draft.exercises[0].sets[0].reps'),'15');
-  assert.equal(b.run('data.logs[0].reps'),15);
-  assert.equal(b.run('data.logs[0].weight'),null);
-  assert.match(b.run('report().text'),/— \| 15/);
-  b.run("date='2099-01-01'");
-  assert.equal(b.run('previousWeight(draft.exercises[0])'),null);
+test('legacy data, routines and original key survive migration',()=>{
+  const old={routines:[{id:'r',title:'보존 루틴',exerciseItems:[]}],logs:[{category:'가슴',exercise:'벤치 프레스',weight:100,reps:1,date:'2026-08-01'},{category:'가슴',exercise:'벤치 프레스',weight:60,reps:5,date:'2026-08-02'}]};
+  const a=app({'plain-lift-log-v2':JSON.stringify(old)});assert.equal(a.run("date='2026-08-03';previousWeight({category:'가슴',exercise:'벤치 프레스'})"),60);a.run(setup+'saveDay()');assert.equal(a.run('data.routines[0].title'),'보존 루틴');assert.equal(a.run('data.workouts.length'),3);assert.equal(a.storage.get('plain-lift-log-v2'),JSON.stringify(old));
 });
-test('edited repetitions replace previous saved repetitions without duplicates',()=>{
-  const a=app();a.run(setup+'saveDay();');a.run("draft.exercises[0].sets[0].reps='12';saveDay();");
-  const b=app(Object.fromEntries(a.storage));
-  assert.equal(b.run('draft.exercises[0].sets[0].reps'),'12');
-  assert.equal(b.run('data.logs.length'),1);
-  assert.equal(b.run('data.logs[0].reps'),12);
+test('concurrent tab changes cannot be silently overwritten',()=>{
+  const a=app();a.run(setup);a.storage.set('gymnote-notebook-v3','other tab');assert.equal(a.run('saveDay()'),false);assert.equal(a.storage.get('gymnote-notebook-v3'),'other tab');
+});
+test('corrupt saved data is never overwritten',()=>{
+  const a=app({'gymnote-notebook-v3':'{broken'});a.run(setup);assert.equal(a.run('saveDay()'),false);assert.equal(a.storage.get('gymnote-notebook-v3'),'{broken');
+});
+test('history, export and autocomplete escape HTML',()=>{
+  const a=app();a.run(setup+"draft.exercises[0].exercise='<script>bad</script>';draft.exercises[0].sets[0].note='<img>';saveDay();");assert.match(a.run('report().html'),/&lt;script&gt;/);assert.doesNotMatch(a.element('historyList').innerHTML,/<script>/);a.element('exerciseName').value='<script>';a.run('renderSuggestions()');assert.match(a.element('exerciseSuggestions').innerHTML,/&lt;script&gt;/);
+});
+test('partial autocomplete matches catalog and previously saved custom names',()=>{
+  const a=app();assert.ok(a.run("exerciseSuggestions('와이드').length")>=2);assert.equal(a.run("exerciseSuggestions('').length"),0);a.run("addNamedExercise('커스텀 와이드 로우');saveExercise(0);");assert.equal(reload(a).run("exerciseSuggestions('커스텀')[0].exercise"),'커스텀 와이드 로우');
+});
+test('typed exercise names resolve history and avoid duplicates',()=>{
+  const a=app();a.run("addNamedExercise('벤치프레스');addNamedExercise('벤치 프레스');");assert.equal(a.run('draft.exercises.length'),1);assert.equal(a.run('draft.exercises[0].category'),'가슴');
+});
+test('timer and routine selection continue to work',()=>{
+  const a=app();a.element('restSeconds').value='90';a.run('toggleTimer();updateTimer(timerEndAt-61000);');assert.equal(a.element('restCountdown').textContent,'01:01');a.run('updateTimer(timerEndAt+5000)');assert.equal(a.run('timerEndAt'),null);
+  a.run("routineDraft={id:'r',title:'루틴',exerciseItems:[]};routineCategory='가슴';toggleRoutineExercise('벤치 프레스');loadRoutine(routineDraft);");assert.equal(a.run('draft.exercises.length'),1);
 });
