@@ -61,13 +61,32 @@ function personalBest(item) {
   return best;
 }
 function previousWeight(item) { return personalBest(item).weight; }
+function moveItem(items, index, direction) {
+  const target = index + direction;
+  if (!Number.isInteger(index) || ![-1, 1].includes(direction) || index < 0 || index >= items.length || target < 0 || target >= items.length) return false;
+  [items[index], items[target]] = [items[target], items[index]];
+  return true;
+}
+function orderButtons(index, count, name, attribute) {
+  return `<span class="order-controls"><button type="button" class="secondary" ${attribute}="-1" aria-label="${escapeHtml(name)} 위로 이동" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" class="secondary" ${attribute}="1" aria-label="${escapeHtml(name)} 아래로 이동" ${index === count - 1 ? 'disabled' : ''}>↓</button></span>`;
+}
+function moveDraftExercise(index, direction) {
+  if (!moveItem(draft.exercises, index, direction)) return false;
+  changed(); renderDay();
+  return true;
+}
+function moveRoutineExercise(index, direction) {
+  if (!routineDraft || !moveItem(routineDraft.exerciseItems, index, direction)) return false;
+  renderEditor();
+  return true;
+}
 function blankSet() { return {id:uid(),weight:'',reps:'',note:''}; }
 function renderDay() {
   $('date').value = date;
   $('exerciseList').innerHTML = draft.exercises.length ? draft.exercises.map((item, i) => {
     const best = personalBest(item);
     return `<details class="exercise-card" data-exercise="${i}" ${expandedExercises.has(item.id) ? 'open' : ''}>
-      <summary><span class="disclosure-arrow" aria-hidden="true">›</span><span class="exercise-title">${escapeHtml(item.exercise)}</span><span class="set-count">${item.sets.length}세트</span></summary>
+      <summary><span class="disclosure-arrow" aria-hidden="true">›</span><span class="exercise-title">${escapeHtml(item.exercise)}</span><span class="set-count">${item.sets.length}세트</span>${orderButtons(i, draft.exercises.length, item.exercise, 'data-move-exercise')}</summary>
       <div class="exercise-content">
         ${best.weight === null && best.reps === null ? '' : `<p class="previous">전체 기록 · 최고 중량 ${best.weight ?? '—'} kg · 최고 횟수 ${best.reps ?? '—'}회 (각각의 최고값)</p>`}
         ${item.sets.map((set, j) => `<div class="set-block" data-set="${j}">
@@ -180,6 +199,9 @@ function saveExercise(index) {
   const pending = next.pendingByDate[date] ||= {note: draft.note || '', exercises: []};
   const existing = pending.exercises.findIndex(saved => saved.id === item.id);
   if (existing < 0) pending.exercises.push(copy(item)); else pending.exercises[existing] = copy(item);
+  // Preserve the visible order without saving other exercises' unsaved edits.
+  const positions = new Map(draft.exercises.map((exercise, i) => [exercise.id, i]));
+  pending.exercises.sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
   rememberExercises(next, [item]);
   if (!persist(next)) return false;
   changed(); $('status').textContent = ''; renderDay();
@@ -257,7 +279,7 @@ function renderEditor() {
   $('routineForm').hidden = Boolean(routineDraft);
   if (!routineDraft) return;
   $('editingTitle').value = routineDraft.title;
-  $('routineItems').innerHTML = routineDraft.exerciseItems.map((item, i) => `<button class="selected-chip" data-remove-routine="${i}">${escapeHtml(item.exercise)} <span aria-hidden="true">×</span></button>`).join('') || '<p class="hint">아래에서 운동을 골라 루틴에 추가하세요.</p>';
+  $('routineItems').innerHTML = routineDraft.exerciseItems.map((item, i) => `<div class="routine-item" data-routine-index="${i}"><span class="routine-item-name">${i+1}. ${escapeHtml(item.exercise)}</span>${orderButtons(i, routineDraft.exerciseItems.length, item.exercise, 'data-move-routine')}<button type="button" class="secondary" data-remove-routine="${i}" aria-label="${escapeHtml(item.exercise)} 루틴에서 삭제">×</button></div>`).join('') || '<p class="hint">아래에서 운동을 골라 루틴에 추가하세요.</p>';
   renderRoutineChoices();
 }
 function renderRoutineChoices() {
@@ -337,6 +359,13 @@ $('exerciseList').oninput=event=>{
   changed();
 };
 $('exerciseList').onclick=event=>{
+  const move=event.target.closest('[data-move-exercise]');
+  if(move){
+    event.preventDefault();
+    const index=Number(move.closest('[data-exercise]').dataset.exercise), direction=Number(move.dataset.moveExercise);
+    if(moveDraftExercise(index,direction)) document.querySelector(`[data-exercise="${index+direction}"] summary`)?.focus();
+    return;
+  }
   const button=event.target.closest('[data-action]');if(!button)return;
   const i=Number(button.closest('[data-exercise]').dataset.exercise),item=draft.exercises[i];
   if(button.dataset.action==='save-exercise') { saveExercise(i); return; }
@@ -367,7 +396,16 @@ $('routineList').onclick=event=>{
   if(del && confirm('이 루틴을 삭제할까요? 이전 운동 기록은 유지됩니다.')){const next=copy(data),removed=next.routines.splice(Number(del.dataset.delete),1)[0];if(persist(next)){if(routineDraft?.id===removed.id)routineDraft=null;renderRoutines();renderEditor();}}
 };
 $('editingTitle').oninput=event=>routineDraft.title=event.target.value;
-$('routineItems').onclick=event=>{const button=event.target.closest('[data-remove-routine]');if(button){routineDraft.exerciseItems.splice(Number(button.dataset.removeRoutine),1);renderEditor();}};
+$('routineItems').onclick=event=>{
+  const move=event.target.closest('[data-move-routine]');
+  if(move){
+    const index=Number(move.closest('[data-routine-index]').dataset.routineIndex), direction=Number(move.dataset.moveRoutine);
+    if(moveRoutineExercise(index,direction)) document.querySelector(`[data-routine-index="${index+direction}"] [data-remove-routine]`)?.focus();
+    return;
+  }
+  const button=event.target.closest('[data-remove-routine]');
+  if(button){routineDraft.exerciseItems.splice(Number(button.dataset.removeRoutine),1);renderEditor();}
+};
 $('saveRoutine').onclick=()=>{if(!routineDraft?.title.trim()){message('루틴 이름을 입력해 주세요');return;}const next=copy(data),i=next.routines.findIndex(r=>r.id===routineDraft.id);if(i<0)next.routines.push(copy(routineDraft));else next.routines[i]=copy(routineDraft);if(persist(next)){routineDraft=null;renderRoutines();renderEditor();message('저장되었습니다');}};
 $('exportButton').onclick=()=>$('exportDialog').showModal();
 $('closeExport').onclick=()=>$('exportDialog').close();

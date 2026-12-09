@@ -129,3 +129,42 @@ test('JSON backup preserves routines, checkpoints, legacy fields and baseline',(
   assert.equal(Object.values(backup.data.pendingByDate)[0].exercises[0].sets[0].reps,'8');
   assert.deepEqual(JSON.parse(reload(a).run('JSON.stringify(data.routines)')),old.routines);
 });
+
+test('reordering a routine survives save, reload and selection',()=>{
+  const a=app();a.run("routineDraft={id:'order',title:'순서 루틴',exerciseItems:[{category:'가슴',exercise:'벤치 프레스'},{category:'하체',exercise:'레그 컬'},{category:'등',exercise:'덤벨 로우'}]};moveRoutineExercise(2,-1);moveRoutineExercise(1,-1);");
+  a.element('saveRoutine').onclick();
+  const b=reload(a);b.run('loadRoutine(data.routines[0]);');
+  assert.equal(b.run("draft.exercises.map(e=>e.exercise).join(',')"),'덤벨 로우,벤치 프레스,레그 컬');
+});
+
+test('reordering a workout keeps set data and expanded state, then persists final order',()=>{
+  const a=app();a.run(setup+"addNamedExercise('레그 컬');expandedExercises.add('e1');moveDraftExercise(0,1);");
+  assert.equal(a.run('draft.exercises[1].sets[0].note'),'세트 메모');
+  assert.equal(a.run("expandedExercises.has('e1')"),true);
+  assert.equal(a.run('dirty'),true);
+  a.run('saveDay();');
+  assert.equal(reload(a).run("data.workouts[0].exercises.map(e=>e.exercise).join(',')"),'레그 컬,벤치 프레스');
+});
+
+test('checkpoint saves reordered positions without saving another exercise edits',()=>{
+  const a=app();a.run(setup+"saveExercise(0);addNamedExercise('레그 컬');saveExercise(1);draft.exercises[0].sets[0].weight='invalid';moveDraftExercise(1,-1);saveExercise(0);");
+  const b=reload(a);
+  assert.equal(b.run("draft.exercises.map(e=>e.exercise).join(',')"),'레그 컬,벤치 프레스');
+  assert.equal(b.run('draft.exercises[1].sets[0].weight'),'40');
+  assert.equal(a.run('dirty'),true);
+});
+
+test('boundary and invalid moves leave order unchanged and controls disable at edges',()=>{
+  const a=app();a.run(setup);
+  for(const code of ['moveDraftExercise(0,-1)','moveDraftExercise(0,1)','moveDraftExercise(-1,1)','moveDraftExercise(0,0)']) assert.equal(a.run(code),false);
+  assert.equal(a.run('draft.exercises[0].id'),'e1');
+  assert.match(a.run("orderButtons(0,1,'벤치 프레스','data-move-exercise')"),/data-move-exercise="-1"[^>]*disabled/);
+  assert.match(a.run("orderButtons(0,1,'벤치 프레스','data-move-exercise')"),/data-move-exercise="1"[^>]*disabled/);
+});
+
+test('failed checkpoint after reorder preserves saved order and unsaved draft',()=>{
+  const a=app();a.run(setup+"saveExercise(0);addNamedExercise('레그 컬');saveExercise(1);moveDraftExercise(1,-1);");a.fail();
+  assert.equal(a.run('saveExercise(0)'),false);
+  assert.equal(a.run('draft.exercises[0].exercise'),'레그 컬');
+  assert.equal(reload(a).run('draft.exercises[0].exercise'),'벤치 프레스');
+});
