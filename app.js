@@ -43,27 +43,37 @@ function persist(next) {
 }
 function changed() { dirty = JSON.stringify(draft) !== JSON.stringify(data.pendingByDate[date] || {note:'',exercises:[]}); $('saveState').textContent = dirty ? '저장하지 않은 변경 사항' : (draft.exercises.length ? '종목 저장됨 · 최종 저장 전' : '기록을 시작해 보세요'); }
 function same(a,b) { return a.category===b.category && a.exercise===b.exercise; }
-function previousWeight(item) {
-  const workout = historyWorkouts().find(w => w.date <= date && w.exercises.some(exercise => same(exercise, item)));
-  if (!workout) return null;
-  const weights = workout.exercises.filter(exercise => same(exercise, item)).flatMap(exercise => exercise.sets)
-    .filter(set => set.weight !== null && String(set.weight).trim() !== '' && Number.isFinite(Number(set.weight)))
-    .map(set => Number(set.weight));
-  return weights.length ? Math.max(...weights) : null;
+// Weight and reps are independent maxima, including records after the selected date.
+function personalBest(item) {
+  const best = {weight:null, reps:null};
+  const matches = entry => normalizeName(entry.exercise) === normalizeName(item.exercise);
+  const include = set => {
+    for (const key of ['weight', 'reps']) {
+      const raw = set[key];
+      if (raw == null || String(raw).trim() === '') continue;
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value < 0 || (key === 'reps' && (!Number.isInteger(value) || value < 1))) continue;
+      best[key] = best[key] === null ? value : Math.max(best[key], value);
+    }
+  };
+  RECORD_BASELINE.filter(matches).forEach(include);
+  data.workouts.forEach(workout => workout.exercises.filter(matches).forEach(exercise => exercise.sets.forEach(include)));
+  return best;
 }
+function previousWeight(item) { return personalBest(item).weight; }
 function blankSet() { return {id:uid(),weight:'',reps:'',note:''}; }
 function renderDay() {
   $('date').value = date;
   $('exerciseList').innerHTML = draft.exercises.length ? draft.exercises.map((item, i) => {
-    const previous = previousWeight(item);
+    const best = personalBest(item);
     return `<details class="exercise-card" data-exercise="${i}" ${expandedExercises.has(item.id) ? 'open' : ''}>
       <summary><span class="disclosure-arrow" aria-hidden="true">›</span><span class="exercise-title">${escapeHtml(item.exercise)}</span><span class="set-count">${item.sets.length}세트</span></summary>
       <div class="exercise-content">
-        ${previous === null ? '' : `<p class="previous">직전 기록 최고 중량 ${previous} kg</p>`}
+        ${best.weight === null && best.reps === null ? '' : `<p class="previous">전체 기록 · 최고 중량 ${best.weight ?? '—'} kg · 최고 횟수 ${best.reps ?? '—'}회 (각각의 최고값)</p>`}
         ${item.sets.map((set, j) => `<div class="set-block" data-set="${j}">
           <div class="set-row"><span class="set-index">${j+1}세트</span>
-            <label class="line-input"><input type="number" inputmode="decimal" min="0" step="any" data-field="weight" aria-label="${j+1}세트 중량" placeholder="${previous ?? '0'}" value="${escapeHtml(set.weight)}"><span>kg</span></label>
-            <label class="line-input"><input type="number" inputmode="numeric" min="1" step="1" data-field="reps" aria-label="${j+1}세트 횟수" placeholder="0" value="${escapeHtml(set.reps)}"><span>회</span></label>
+            <label class="line-input"><input type="number" inputmode="decimal" min="0" step="any" data-field="weight" aria-label="${j+1}세트 중량" placeholder="${best.weight ?? '0'}" value="${escapeHtml(set.weight)}"><span>kg</span></label>
+            <label class="line-input"><input type="number" inputmode="numeric" min="1" step="1" data-field="reps" aria-label="${j+1}세트 횟수" placeholder="${best.reps ?? '0'}" value="${escapeHtml(set.reps)}"><span>회</span></label>
           </div>
           <input class="set-memo" data-field="note" aria-label="${j+1}세트 메모" placeholder="세트 메모" value="${escapeHtml(set.note)}">
         </div>`).join('')}
@@ -88,7 +98,7 @@ function addNamedExercise(name) {
   const existing = draft.exercises.find(item => normalizeName(item.exercise) === key);
   if (existing) { expandedExercises.add(existing.id); renderDay(); return; }
   // Resolve typed names to existing identities so previous records remain discoverable.
-  const known = [...data.logs, ...data.routines.flatMap(r => r.exerciseItems || []),
+  const known = [...RECORD_BASELINE, ...data.logs, ...data.routines.flatMap(r => r.exerciseItems || []),
     ...Object.entries(data.exercises).flatMap(([category, names]) => names.map(exercise => ({category, exercise})))];
   const match = known.find(item => normalizeName(item.exercise) === key);
   draft.exercises.push({id: uid(), category: match?.category || '직접 입력', exercise: match?.exercise || name, note: '', sets: [blankSet()]});
@@ -208,7 +218,7 @@ function renderHistory() {
 function exerciseSuggestions(query) {
   const key = normalizeName(query);
   if (!key) return [];
-  const items = [...data.logs, ...data.workouts.flatMap(w => w.exercises), ...Object.values(data.pendingByDate).flatMap(d => d.exercises), ...data.routines.flatMap(r => r.exerciseItems || []), ...Object.entries(data.exercises).flatMap(([category, names]) => names.map(exercise => ({category, exercise})))];
+  const items = [...RECORD_BASELINE, ...data.logs, ...data.workouts.flatMap(w => w.exercises), ...Object.values(data.pendingByDate).flatMap(d => d.exercises), ...data.routines.flatMap(r => r.exerciseItems || []), ...Object.entries(data.exercises).flatMap(([category, names]) => names.map(exercise => ({category, exercise})))];
   const unique = new Map();
   items.forEach(item => { if (normalizeName(item.exercise).includes(key) && !unique.has(normalizeName(item.exercise))) unique.set(normalizeName(item.exercise), {category: item.category, exercise: item.exercise}); });
   return [...unique.values()].sort((a, b) => Number(normalizeName(b.exercise).startsWith(key)) - Number(normalizeName(a.exercise).startsWith(key)) || a.exercise.localeCompare(b.exercise, 'ko')).slice(0, 12);
@@ -299,6 +309,16 @@ function report() {
   if(!groups.size && !data.workouts.some(day=>day.note)) {html+='<p>저장된 운동 기록이 없습니다.</p>';text+='저장된 운동 기록이 없습니다.';}
   return {html,text};
 }
+// Includes routines and intermediate saves that the text workout report omits.
+function backupDocument() {
+  return {format:'gymnote-backup', version:1, exportedAt:new Date().toISOString(),
+    data:copy(data), recordBaseline:copy(RECORD_BASELINE)};
+}
+$('backupButton').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(backupDocument(),null,2)],{type:'application/json;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download=`짐노트-기록-루틴-백업-${today()}.json`;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
 $('confirmMessage').onclick=()=>$('message').close();
 $('saveButton').onclick=saveDay;
 $('exerciseNameForm').onsubmit = event => { event.preventDefault(); addNamedExercise($('exerciseName').value); $('exerciseName').value = ''; closeSuggestions(); };

@@ -3,11 +3,12 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync('catalog.js','utf8') + '\n' + fs.readFileSync('app.js','utf8');
-function app(seed={}) {
+function app(seed={}, baseline=[]) {
   const storage = new Map(Object.entries(seed)), elements = new Map();
   const element = id => {if(!elements.has(id))elements.set(id,{value:'',textContent:'',innerHTML:'',hidden:false,setAttribute(){},removeAttribute(){},focus(){},classList:{toggle(){}},showModal(){this.open=true;},close(){this.open=false;}});return elements.get(id);};
   let fail = false;
   const context = vm.createContext({console,crypto:require('node:crypto').webcrypto,Date,JSON,Number,String,Map,Set,Blob,URL,setTimeout,setInterval:()=>1,clearInterval:()=>{},confirm:()=>true,document:{getElementById:element,querySelectorAll:()=>[],addEventListener(){}},window:{addEventListener(){}},localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>{if(fail)throw Error('QuotaExceededError');storage.set(key,value);}}});
+  context.RECORD_BASELINE = baseline;
   vm.runInContext(source,context);
   return {run:code=>vm.runInContext(code,context),storage,element,fail:()=>fail=true};
 }
@@ -61,7 +62,7 @@ test('v3 day records migrate once and old notebook logs do not duplicate history
 });
 test('legacy data, routines and original key survive migration',()=>{
   const old={routines:[{id:'r',title:'보존 루틴',exerciseItems:[]}],logs:[{category:'가슴',exercise:'벤치 프레스',weight:100,reps:1,date:'2026-08-01'},{category:'가슴',exercise:'벤치 프레스',weight:60,reps:5,date:'2026-08-02'}]};
-  const a=app({'plain-lift-log-v2':JSON.stringify(old)});assert.equal(a.run("date='2026-08-03';previousWeight({category:'가슴',exercise:'벤치 프레스'})"),60);a.run(setup+'saveDay()');assert.equal(a.run('data.routines[0].title'),'보존 루틴');assert.equal(a.run('data.workouts.length'),3);assert.equal(a.storage.get('plain-lift-log-v2'),JSON.stringify(old));
+  const a=app({'plain-lift-log-v2':JSON.stringify(old)});assert.equal(a.run("date='2026-08-03';previousWeight({category:'가슴',exercise:'벤치 프레스'})"),100);a.run(setup+'saveDay()');assert.equal(a.run('data.routines[0].title'),'보존 루틴');assert.equal(a.run('data.workouts.length'),3);assert.equal(a.storage.get('plain-lift-log-v2'),JSON.stringify(old));
 });
 test('concurrent tab changes cannot be silently overwritten',()=>{
   const a=app();a.run(setup);a.storage.set('gymnote-notebook-v3','other tab');assert.equal(a.run('saveDay()'),false);assert.equal(a.storage.get('gymnote-notebook-v3'),'other tab');
@@ -81,4 +82,50 @@ test('typed exercise names resolve history and avoid duplicates',()=>{
 test('timer and routine selection continue to work',()=>{
   const a=app();a.element('restSeconds').value='90';a.run('toggleTimer();updateTimer(timerEndAt-61000);');assert.equal(a.element('restCountdown').textContent,'01:01');a.run('updateTimer(timerEndAt+5000)');assert.equal(a.run('timerEndAt'),null);
   a.run("routineDraft={id:'r',title:'루틴',exerciseItems:[]};routineCategory='가슴';toggleRoutineExercise('벤치 프레스');loadRoutine(routineDraft);");assert.equal(a.run('draft.exercises.length'),1);
+});
+
+
+test('all-time hints use independent maxima across every date and retain empty inputs',()=>{
+  const a=app();
+  a.run(setup+"draft.exercises[0].sets[0].weight='100';draft.exercises[0].sets[0].reps='4';saveDay();");
+  a.run(setup+"draft.exercises[0].sets[0].weight='40';draft.exercises[0].sets[0].reps='20';saveDay();date='2000-01-01';addNamedExercise('벤치 프레스');renderDay();");
+  assert.equal(a.run('personalBest(draft.exercises[0]).weight'),100);
+  assert.equal(a.run('personalBest(draft.exercises[0]).reps'),20);
+  assert.match(a.element('exerciseList').innerHTML,/placeholder="100" value=""/);
+  assert.match(a.element('exerciseList').innerHTML,/placeholder="20" value=""/);
+});
+
+test('attached baseline survives empty storage and matches names across categories',()=>{
+  const context=vm.createContext({});
+  vm.runInContext(fs.readFileSync('record-baseline.js','utf8')+';this.baseline=RECORD_BASELINE;',context);
+  assert.equal(context.baseline.length,103);
+  const a=app({},context.baseline);
+  assert.equal(a.run("personalBest({exercise:'덤벨 로우',category:'직접 입력'}).weight"),32);
+  assert.equal(a.run("personalBest({exercise:'덤벨 로우',category:'직접 입력'}).reps"),15);
+  assert.equal(a.run("personalBest({exercise:'덤벨 레터럴 레이즈'}).reps"),30);
+  assert.equal(a.run("personalBest({exercise:'딥스'}).weight"),2025);
+});
+
+test('new records can exceed baseline without lowering the other maximum',()=>{
+  const a=app({},[{exercise:'벤치 프레스',category:'가슴',weight:80,reps:20}]);
+  a.run(setup+"draft.exercises[0].sets[0].weight='100';saveDay();");
+  assert.equal(a.run("personalBest({exercise:'벤치 프레스'}).weight"),100);
+  assert.equal(a.run("personalBest({exercise:'벤치 프레스'}).reps"),20);
+});
+
+test('missing values do not become zero, but a recorded zero weight is retained',()=>{
+  const a=app({},[{exercise:'맨몸',weight:0,reps:15}]);
+  assert.equal(a.run("personalBest({exercise:'맨몸'}).weight"),0);
+  assert.equal(a.run("personalBest({exercise:'없는 운동'}).weight"),null);
+});
+
+test('JSON backup preserves routines, checkpoints, legacy fields and baseline',()=>{
+  const old={routines:[{id:'r',title:'기존 루틴',exerciseItems:[{exercise:'벤치 프레스',category:'가슴'}]}],logs:[]};
+  const a=app({'plain-lift-log-v2':JSON.stringify(old)},[{exercise:'벤치 프레스',weight:100,reps:20}]);
+  a.run(setup+'saveExercise(0);');
+  const backup=JSON.parse(a.run('JSON.stringify(backupDocument())'));
+  assert.deepEqual(backup.data.routines,old.routines);
+  assert.equal(backup.recordBaseline[0].weight,100);
+  assert.equal(Object.values(backup.data.pendingByDate)[0].exercises[0].sets[0].reps,'8');
+  assert.deepEqual(JSON.parse(reload(a).run('JSON.stringify(data.routines)')),old.routines);
 });
