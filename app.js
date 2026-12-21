@@ -1,4 +1,5 @@
-const STORAGE_KEY = 'gymnote-notebook-v3';
+const STORAGE_KEY = 'gymnote-notebook-v5';
+const PREVIOUS_KEY = 'gymnote-notebook-v3';
 const LEGACY_KEY = 'plain-lift-log-v2';
 const $ = (id) => document.getElementById(id);
 const uid = () => crypto.randomUUID();
@@ -10,8 +11,14 @@ let diskSnapshot = null;
 let data;
 try {
   diskSnapshot = localStorage.getItem(STORAGE_KEY);
-  const old = diskSnapshot ? null : JSON.parse(localStorage.getItem(LEGACY_KEY) || 'null');
-  data = diskSnapshot ? JSON.parse(diskSnapshot) : {version:3, routines:old?.routines || [], exercises:old?.exercises || {}, logs:old?.logs || [], days:{}, legacyActiveSets:old?.activeSets || {}};
+  if (diskSnapshot !== null) {
+    data = JSON.parse(diskSnapshot);
+  } else {
+    // Start a separate history while retaining saved routines and unfinished drafts.
+    const previous = JSON.parse(localStorage.getItem(PREVIOUS_KEY) ?? localStorage.getItem(LEGACY_KEY) ?? '{}');
+    data = {version:4, routines:previous.routines ?? [], exercises:previous.exercises ?? {},
+      pendingByDate:previous.pendingByDate ?? {}, workouts:[], logs:[], days:{}};
+  }
   if (!data || !Array.isArray(data.routines) || !Array.isArray(data.logs) || !data.days || typeof data.days !== 'object') throw Error('invalid');
 } catch {
   storageBlocked = true;
@@ -28,14 +35,17 @@ const expandedExercises = new Set();
 let timerEndAt = null;
 let timerInterval = null;
 function message(title, text='') { $('messageTitle').textContent=title; $('messageText').textContent=text; $('message').showModal(); }
-function persist(next) {
+function persist(next, fromCloud = false) {
   try {
     if (storageBlocked) throw Error('기존 저장 데이터를 읽을 수 없어 덮어쓰기를 중단했습니다.');
     if (localStorage.getItem(STORAGE_KEY) !== diskSnapshot) throw Error('다른 창에서 기록이 변경되었습니다. 현재 내용을 따로 보관한 뒤 새로고침해 주세요.');
+    if (!fromCloud) next.localRevision = uid();
     const serialized = JSON.stringify(next);
     localStorage.setItem(STORAGE_KEY,serialized);
     if (localStorage.getItem(STORAGE_KEY) !== serialized) throw Error('저장 내용을 확인하지 못했습니다.');
-    diskSnapshot=serialized; data=next; return true;
+    diskSnapshot=serialized; data=next;
+    if (!fromCloud) window.scheduleGymSync?.();
+    return true;
   } catch(error) {
     $('status').textContent='저장 실패: 입력 내용은 화면에 남아 있습니다.';
     message('저장하지 못했습니다', `${error.message} 저장 공간과 브라우저 설정을 확인하고 다시 시도해 주세요.`); return false;
@@ -56,7 +66,6 @@ function personalBest(item) {
       best.reps = reps;
     }
   }
-  RECORD_BASELINE.filter(matches).forEach(include);
   data.workouts.forEach(w => w.exercises.filter(matches).forEach(e => e.sets.forEach(include)));
   return best;
 }
@@ -181,7 +190,7 @@ function addNamedExercise(name) {
   const existing = draft.exercises.find(item => normalizeName(item.exercise) === key);
   if (existing) { expandedExercises.add(existing.id); renderDay(); return; }
   // Resolve typed names to existing identities so previous records remain discoverable.
-  const known = [...RECORD_BASELINE, ...data.logs, ...data.routines.flatMap(r => r.exerciseItems || []),
+  const known = [...data.logs, ...data.routines.flatMap(r => r.exerciseItems || []),
     ...Object.entries(data.exercises).flatMap(([category, names]) => names.map(exercise => ({category, exercise})))];
   const match = known.find(item => normalizeName(item.exercise) === key);
   draft.exercises.push({id: uid(), category: match?.category || '직접 입력', exercise: match?.exercise || name, note: '', sets: [blankSet()]});
@@ -292,22 +301,47 @@ function saveDay() {
   return true;
 }
 function historyWorkouts() {
-  const saved = new Set(data.workouts.map(w => JSON.stringify([w.date, w.completedAt])));
-  const archive = typeof ARCHIVED_WORKOUTS === 'undefined' ? [] : ARCHIVED_WORKOUTS;
-  const missing = archive.filter(w => !saved.has(JSON.stringify([w.date, w.completedAt])));
-  return [...missing, ...data.workouts].map((workout, index) => ({...workout, insertionOrder: index}))
+  return data.workouts.map((workout, index) => ({...workout, insertionOrder: index}))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt || '').localeCompare(a.completedAt || '') || b.insertionOrder - a.insertionOrder);
 }
 function setTable(item) {
   return `${item.note ? `<p class="history-note">${escapeHtml(item.note)}</p>` : ''}${item.sets.length ? `<table><thead><tr><th>세트</th><th>중량</th><th>횟수</th><th>메모</th></tr></thead><tbody>${item.sets.map((set, i) => `<tr><td>${i+1}</td><td>${String(set.weight).trim() === '' ? '—' : escapeHtml(set.weight) + ' kg'}</td><td>${String(set.reps).trim() === '' ? '—' : escapeHtml(set.reps) + '회'}</td><td>${escapeHtml(set.note)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">세트 기록 없음</p>'}`;
 }
+function deleteRecord(workoutId, exerciseId) {
+  const workout = data.workouts.find(w => w.id === workoutId);
+  if (!workout || !workoutId) return false;
+  const item = workout.exercises.find(e => e.id === exerciseId);
+  if (exerciseId !== undefined && !item) return false;
+  const whole = exerciseId === undefined;
+  const target = whole ? '이 회차 전체' : item.exercise + '의 모든 세트와 메모';
+  const label = workout.date + ' · ' + (workout.routineTitle || '이전 운동');
+  if (!confirm(`${label}\n${target}를 삭제할까요?\n동기화하면 다른 기기에서도 삭제됩니다. 되돌릴 수 없습니다.`)) return false;
+  const next = copy(data);
+  const saved = next.workouts.find(w => w.id === workoutId);
+  if (!whole) saved.exercises = saved.exercises.filter(e => e.id !== exerciseId);
+  const removeSession = whole || (!saved.exercises.length && !saved.note);
+  if (removeSession) next.workouts = next.workouts.filter(w => w.id !== workoutId);
+  const removedSets = new Set(whole ? [] : item.sets.map(set => set.id));
+  next.logs = next.logs.filter(log => log.workoutId !== workoutId ||
+    (!removeSession && !removedSets.has(log.sourceSetId)));
+  if (!persist(next)) return false;
+  renderHistory();
+  renderExerciseHistory();
+  renderDay();
+  return true;
+}
+$('historyList').onclick = $('byExerciseList').onclick = event => {
+  const button = event.target.closest('[data-delete-workout]');
+  if (button) deleteRecord(button.dataset.deleteWorkout, button.dataset.deleteItem);
+};
 function renderHistory() {
   const workouts = historyWorkouts();
   $('historyCount').textContent = `${workouts.length}개의 운동 기록`;
   $('historyList').innerHTML = workouts.map(w => `<details class="history-card">
     <summary><strong>${escapeHtml(w.routineTitle || '이전 운동')}</strong><small>${escapeHtml(w.date)}</small></summary>
     <div class="history-content">${w.note ? `<p class="history-note">${escapeHtml(w.note)}</p>` : ''}
-    ${w.exercises.map(item => `<section><h3>${escapeHtml(item.exercise)}</h3>${setTable(item)}</section>`).join('')}</div>
+    ${w.exercises.map(item => `<section><h3>${escapeHtml(item.exercise)}</h3>${setTable(item)}</section>`).join('')}
+    <button class="danger" type="button" data-delete-workout="${escapeHtml(w.id)}">이 회차 전체 삭제</button></div>
   </details>`).join('') || '<p class="empty">최종 저장한 운동이 여기에 쌓입니다.</p>';
 }
 function renderExerciseHistory() {
@@ -321,13 +355,14 @@ function renderExerciseHistory() {
   $('byExerciseList').innerHTML = [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(group =>
     `<details class="history-card"><summary><strong>${escapeHtml(group.name)}</strong><small>${group.entries.length}회 기록</small></summary>
     <div class="history-content">${group.entries.map(({workout,item}) =>
-      `<section><h3>${escapeHtml(workout.date)}${workout.routineTitle ? ' · '+escapeHtml(workout.routineTitle) : ''}</h3>${setTable(item)}</section>`).join('')}</div></details>`
+      `<section><h3>${escapeHtml(workout.date)}${workout.routineTitle ? ' · '+escapeHtml(workout.routineTitle) : ''}</h3>${setTable(item)}
+      <button class="danger" type="button" data-delete-workout="${escapeHtml(workout.id)}" data-delete-item="${escapeHtml(item.id)}">이 종목 기록 삭제</button></section>`).join('')}</div></details>`
   ).join('') || '<p class="empty">세트를 기록한 운동이 여기에 표시됩니다.</p>';
 }
 function exerciseSuggestions(query) {
   const key = normalizeName(query);
   if (!key) return [];
-  const items = [...RECORD_BASELINE, ...data.logs, ...data.workouts.flatMap(w => w.exercises), ...Object.values(data.pendingByDate).flatMap(d => d.exercises), ...data.routines.flatMap(r => r.exerciseItems || []), ...Object.entries(data.exercises).flatMap(([category, names]) => names.map(exercise => ({category, exercise})))];
+  const items = [...data.logs, ...data.workouts.flatMap(w => w.exercises), ...Object.values(data.pendingByDate).flatMap(d => d.exercises), ...data.routines.flatMap(r => r.exerciseItems || []), ...Object.entries(data.exercises).flatMap(([category, names]) => names.map(exercise => ({category, exercise})))];
   const unique = new Map();
   items.forEach(item => { if (normalizeName(item.exercise).includes(key) && !unique.has(normalizeName(item.exercise))) unique.set(normalizeName(item.exercise), {category: item.category, exercise: item.exercise}); });
   return [...unique.values()].sort((a, b) => Number(normalizeName(b.exercise).startsWith(key)) - Number(normalizeName(a.exercise).startsWith(key)) || a.exercise.localeCompare(b.exercise, 'ko')).slice(0, 12);
@@ -429,7 +464,7 @@ function report() {
 // Includes routines and intermediate saves that the text workout report omits.
 function backupDocument() {
   return {format:'gymnote-backup', version:1, exportedAt:new Date().toISOString(),
-    data:copy(data), recordBaseline:copy(RECORD_BASELINE)};
+    data:copy(data)};
 }
 $('backupButton').onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(backupDocument(),null,2)],{type:'application/json;charset=utf-8'}));

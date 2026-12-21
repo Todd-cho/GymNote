@@ -12,6 +12,11 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
+#cloud { margin: 12px 0; font-size: 13px; color: var(--accent); }
+#cloud summary { cursor: pointer; padding: 8px 0; }
+#cloud form { display: grid; gap: 10px; }
+#cloud button { margin: 4px 0; }
+#cloud input { width: 100%; }
 button, input, select, textarea { font: inherit; }
 button { border: 0; border-radius: 9px; padding: 10px 14px; min-height: 42px; background: var(--accent); color: white; font-weight: 650; cursor: pointer; }
 button:hover { filter: brightness(.96); }
