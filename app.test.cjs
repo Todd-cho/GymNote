@@ -233,6 +233,28 @@ test('sync restores routines and workouts to a new device and protects concurren
   assert.equal(b.element('conflict').hidden,false);
   assert.equal(b.run('server.notebook.workouts.length'),1);
   assert.equal(b.run('data.workouts.length'),2);
+  await b.element('syncNow').onclick();
+  assert.match(b.element('useLocal').textContent,/운동 2회/);
+  await b.element('useLocal').onclick();
+  assert.equal(b.run('server.notebook.workouts.length'),2);
+  const saved=JSON.parse(b.storage.get('gymnote-notebook-v5-last-conflict-user'));
+  assert.equal(saved.device.workouts.length,2);
+  assert.equal(saved.cloud.workouts.length,1);
+});
+test('cloud selection works without file download and stops on backup failure',async()=>{
+  const a=cloudApp();
+  a.run("server={revision:'remote',notebook:copy(data)};"+setup+"saveDay()");
+  await a.element('syncNow').onclick();
+  const b=cloudApp();
+  b.run("server={revision:'remote',notebook:copy(data)};"+setup+"saveDay()");
+  await b.element('syncNow').onclick();
+  b.fail();
+  await b.element('useServer').onclick();
+  assert.equal(b.run('data.workouts.length'),1);
+  assert.equal(b.element('conflict').hidden,false);
+  await a.element('useServer').onclick();
+  assert.equal(a.run('data.workouts.length'),0);
+  assert.equal(a.element('conflict').hidden,true);
 });
 test('a disconnected save stays local until retry, then uploads the latest checkpoint',async()=>{
   const a=cloudApp();

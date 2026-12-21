@@ -19,7 +19,6 @@ function syncDecision(local, remote) {
   function clearConflict() {
     conflict = null;
     $('conflict').hidden = true;
-    $('useServer').disabled = $('useLocal').disabled = true;
   }
   function schedule() {
     if (!owner) return;
@@ -58,10 +57,27 @@ function syncDecision(local, remote) {
       let action = syncDecision(data,remote);
       if (action === 'empty') return state('연결됨 · 첫 저장 대기');
       if (action === 'missing') return state('서버 기록을 찾을 수 없습니다');
+      if (choice && (!previous || previous.revision !== remote?.revision || previous.snapshot !== start))
+        return schedule();
       if (action === 'conflict') {
-        if (choice && previous?.revision === remote.revision && previous.snapshot === start) action = choice;
+        if (choice) {
+          const key = STORAGE_KEY + '-last-conflict-' + id;
+          try {
+            const backup = JSON.stringify({device:JSON.parse(start || JSON.stringify(data)),cloud:remote.notebook});
+            localStorage.setItem(key,backup);
+            if (localStorage.getItem(key) !== backup) throw Error();
+          } catch {
+            conflict = previous;
+            $('conflict').hidden = false;
+            return state('백업 공간 부족 · 기록 변경 안 됨');
+          }
+          action = choice;
+        }
         else {
           conflict = {...remote,snapshot:start};
+          const summary = n => `루틴 ${n.routines.length}개 · 운동 ${n.workouts.length}회 · 중간 저장 ${Object.keys(n.pendingByDate).length}일`;
+          $('useLocal').textContent = '이 기기 기록 유지 · ' + summary(data);
+          $('useServer').textContent = '클라우드 기록 유지 · ' + summary(remote.notebook);
           $('cloud').open = true;
           $('conflict').hidden = false;
           return state('기록 선택 필요');
@@ -126,10 +142,9 @@ function syncDecision(local, remote) {
     const a = document.createElement('a');
     a.href=url; a.download='GymNote-'+today()+'.json'; a.click();
     setTimeout(()=>URL.revokeObjectURL(url),10000);
-    $('useServer').disabled = $('useLocal').disabled = false;
   };
-  $('useServer').onclick = () => { if (confirm('기기 기록을 클라우드 기록으로 교체할까요?')) sync('pull'); };
-  $('useLocal').onclick = () => { if (confirm('클라우드 기록을 이 기기 기록으로 교체할까요?')) sync('push'); };
+  $('useServer').onclick = () => { if (conflict && confirm('기기 기록을 클라우드 기록으로 교체할까요?')) return sync('pull'); };
+  $('useLocal').onclick = () => { if (conflict && confirm('클라우드 기록을 이 기기 기록으로 교체할까요?')) return sync('push'); };
   window.addEventListener('online',schedule);
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden) schedule(); });
 })();
