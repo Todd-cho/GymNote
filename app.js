@@ -43,21 +43,21 @@ function persist(next) {
 }
 function changed() { dirty = JSON.stringify(draft) !== JSON.stringify(data.pendingByDate[date] || {note:'',exercises:[]}); $('saveState').textContent = dirty ? '저장하지 않은 변경 사항' : (draft.exercises.length ? '종목 저장됨 · 최종 저장 전' : '기록을 시작해 보세요'); }
 function same(a,b) { return a.category===b.category && a.exercise===b.exercise; }
-// Weight and reps are independent maxima, including records after the selected date.
 function personalBest(item) {
   const best = {weight:null, reps:null};
   const matches = entry => normalizeName(entry.exercise) === normalizeName(item.exercise);
-  const include = set => {
-    for (const key of ['weight', 'reps']) {
-      const raw = set[key];
-      if (raw == null || String(raw).trim() === '') continue;
-      const value = Number(raw);
-      if (!Number.isFinite(value) || value < 0 || (key === 'reps' && (!Number.isInteger(value) || value < 1))) continue;
-      best[key] = best[key] === null ? value : Math.max(best[key], value);
+  function include(set) {
+    const reps = Number(set.reps);
+    if (!Number.isInteger(reps) || reps < 1) return;
+    const weight = String(set.weight ?? '').trim() === '' ? null : Number(set.weight);
+    if (weight !== null && (!Number.isFinite(weight) || weight < 0)) return;
+    if ((weight ?? -1) > (best.weight ?? -1) || (weight === best.weight && reps > best.reps)) {
+      best.weight = weight;
+      best.reps = reps;
     }
-  };
+  }
   RECORD_BASELINE.filter(matches).forEach(include);
-  data.workouts.forEach(workout => workout.exercises.filter(matches).forEach(exercise => exercise.sets.forEach(include)));
+  data.workouts.forEach(w => w.exercises.filter(matches).forEach(e => e.sets.forEach(include)));
   return best;
 }
 function previousWeight(item) { return personalBest(item).weight; }
@@ -67,8 +67,71 @@ function moveItem(items, index, direction) {
   [items[index], items[target]] = [items[target], items[index]];
   return true;
 }
-function orderButtons(index, count, name, attribute) {
-  return `<span class="order-controls"><button type="button" class="secondary" ${attribute}="-1" aria-label="${escapeHtml(name)} 위로 이동" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" class="secondary" ${attribute}="1" aria-label="${escapeHtml(name)} 아래로 이동" ${index === count - 1 ? 'disabled' : ''}>↓</button></span>`;
+function dragHandle(index, name) {
+  return `<button type="button" class="drag-handle" data-drag="${index}" aria-label="${escapeHtml(name)} 순서 변경" title="끌어서 이동하거나 위아래 방향키 사용">☰</button>`;
+}
+function enableSorting(list, rowSelector, items, refresh) {
+  let drag;
+  list.onkeydown = event => {
+    const handle = event.target.closest('[data-drag]');
+    if (!handle || !['ArrowUp','ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const from = Number(handle.dataset.drag), step = event.key === 'ArrowUp' ? -1 : 1;
+    if (moveItem(items(), from, step)) {
+      refresh();
+      list.querySelector(`[data-drag="${from+step}"]`).focus();
+    }
+  };
+  list.onpointerdown = event => {
+    const handle = event.target.closest('[data-drag]');
+    if (!handle || !event.isPrimary || event.button !== 0 || drag) return;
+    event.preventDefault();
+    handle.setPointerCapture(event.pointerId);
+    const rows = [...list.querySelectorAll(rowSelector)];
+    const from = Number(handle.dataset.drag);
+    drag = {rows, from, to:from, id:event.pointerId, y:event.clientY, start:event.clientY};
+    rows[from].classList.add('dragging');
+    function track() {
+      const edge = 64;
+      if (Math.abs(drag.y - drag.start) > 4) {
+        if (drag.y < edge) window.scrollBy(0,-12);
+        else if (drag.y > window.innerHeight-edge) window.scrollBy(0,12);
+        updateTarget();
+      }
+      drag.frame = requestAnimationFrame(track);
+    }
+    track();
+  };
+  function updateTarget() {
+    const {rows,from,y} = drag;
+    let to = from;
+    rows.forEach((row,i) => {
+      row.classList.remove('drop-before','drop-after');
+      const rect = row.getBoundingClientRect();
+      if (i < from && y < rect.top+rect.height/2) to = Math.min(to,i);
+      if (i > from && y > rect.top+rect.height/2) to = i;
+    });
+    drag.to = to;
+    if (to !== from) rows[to].classList.add(to < from ? 'drop-before' : 'drop-after');
+  }
+  list.onpointermove = event => {
+    if (drag && event.pointerId === drag.id) {
+      drag.y = event.clientY;
+      updateTarget();
+    }
+  };
+  list.onpointerup = list.onpointercancel = list.onlostpointercapture = event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const {rows,from,to,frame} = drag;
+    drag = null;
+    cancelAnimationFrame(frame);
+    rows.forEach(row => row.classList.remove('dragging','drop-before','drop-after'));
+    if (event.type !== 'pointerup' || from === to) return;
+    const order = items();
+    order.splice(to,0,order.splice(from,1)[0]);
+    refresh();
+    list.querySelector(`[data-drag="${to}"]`).focus({preventScroll:true});
+  };
 }
 function moveDraftExercise(index, direction) {
   if (!moveItem(draft.exercises, index, direction)) return false;
@@ -83,12 +146,13 @@ function moveRoutineExercise(index, direction) {
 function blankSet() { return {id:uid(),weight:'',reps:'',note:''}; }
 function renderDay() {
   $('date').value = date;
+  $('activeRoutine').textContent = draft.routineTitle || '';
   $('exerciseList').innerHTML = draft.exercises.length ? draft.exercises.map((item, i) => {
     const best = personalBest(item);
     return `<details class="exercise-card" data-exercise="${i}" ${expandedExercises.has(item.id) ? 'open' : ''}>
-      <summary><span class="disclosure-arrow" aria-hidden="true">›</span><span class="exercise-title">${escapeHtml(item.exercise)}</span><span class="set-count">${item.sets.length}세트</span>${orderButtons(i, draft.exercises.length, item.exercise, 'data-move-exercise')}</summary>
+      <summary><span class="disclosure-arrow" aria-hidden="true">›</span><span class="exercise-title">${escapeHtml(item.exercise)}</span><span class="set-count">${item.sets.length}세트</span>${dragHandle(i, item.exercise)}</summary>
       <div class="exercise-content">
-        ${best.weight === null && best.reps === null ? '' : `<p class="previous">전체 기록 · 최고 중량 ${best.weight ?? '—'} kg · 최고 횟수 ${best.reps ?? '—'}회 (각각의 최고값)</p>`}
+        ${best.weight === null && best.reps === null ? '' : `<p class="previous">${best.weight === null ? '중량 미기록' : `최고 중량 ${best.weight} kg`} · ${best.reps}회</p>`}
         ${item.sets.map((set, j) => `<div class="set-block" data-set="${j}">
           <div class="set-row"><span class="set-index">${j+1}세트</span>
             <label class="line-input"><input type="number" inputmode="decimal" min="0" step="any" data-field="weight" aria-label="${j+1}세트 중량" placeholder="${best.weight ?? '0'}" value="${escapeHtml(set.weight)}"><span>kg</span></label>
@@ -202,6 +266,7 @@ function saveExercise(index) {
   // Preserve the visible order without saving other exercises' unsaved edits.
   const positions = new Map(draft.exercises.map((exercise, i) => [exercise.id, i]));
   pending.exercises.sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
+  if (draft.routineTitle) pending.routineTitle = draft.routineTitle;
   rememberExercises(next, [item]);
   if (!persist(next)) return false;
   changed(); $('status').textContent = ''; renderDay();
@@ -212,7 +277,7 @@ function saveDay() {
   if (!draft.exercises.length) { message('저장할 운동이 없습니다'); return false; }
   if (!validateExercises(draft.exercises)) return false;
   const next = copy(data);
-  const workout = {id: uid(), date, completedAt: new Date().toISOString(), note: draft.note || '', exercises: copy(draft.exercises)};
+  const workout = {id: uid(), date, routineTitle: draft.routineTitle || '자유 운동', completedAt: new Date().toISOString(), note: draft.note || '', exercises: copy(draft.exercises)};
   next.workouts.push(workout);
   workout.exercises.forEach(item => item.sets.forEach((set, index) => {
     if (String(set.reps).trim() === '') return;
@@ -227,15 +292,37 @@ function saveDay() {
   return true;
 }
 function historyWorkouts() {
-  return data.workouts.map((workout, index) => ({...workout, insertionOrder: index}))
+  const saved = new Set(data.workouts.map(w => JSON.stringify([w.date, w.completedAt])));
+  const archive = typeof ARCHIVED_WORKOUTS === 'undefined' ? [] : ARCHIVED_WORKOUTS;
+  const missing = archive.filter(w => !saved.has(JSON.stringify([w.date, w.completedAt])));
+  return [...missing, ...data.workouts].map((workout, index) => ({...workout, insertionOrder: index}))
     .sort((a, b) => b.date.localeCompare(a.date) || (b.completedAt || '').localeCompare(a.completedAt || '') || b.insertionOrder - a.insertionOrder);
 }
+function setTable(item) {
+  return `${item.note ? `<p class="history-note">${escapeHtml(item.note)}</p>` : ''}${item.sets.length ? `<table><thead><tr><th>세트</th><th>중량</th><th>횟수</th><th>메모</th></tr></thead><tbody>${item.sets.map((set, i) => `<tr><td>${i+1}</td><td>${String(set.weight).trim() === '' ? '—' : escapeHtml(set.weight) + ' kg'}</td><td>${String(set.reps).trim() === '' ? '—' : escapeHtml(set.reps) + '회'}</td><td>${escapeHtml(set.note)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">세트 기록 없음</p>'}`;
+}
 function renderHistory() {
-  $('historyCount').textContent = `${data.workouts.length}개의 운동 기록`;
-  $('historyList').innerHTML = historyWorkouts().map(workout => `<details class="history-card">
-    <summary><span><strong>${escapeHtml(workout.date)}</strong><small>${workout.imported ? '이전 버전 기록' : escapeHtml(new Date(workout.completedAt).toLocaleTimeString('ko-KR', {hour: '2-digit', minute: '2-digit'}))} · ${workout.exercises.length}개 운동</small></span><span aria-hidden="true">⌄</span></summary>
-    <div class="history-content">${workout.note ? `<p class="history-note">${escapeHtml(workout.note)}</p>` : ''}${workout.exercises.map(item => `<section><h3>${escapeHtml(item.exercise)}</h3>${item.note ? `<p class="history-note">${escapeHtml(item.note)}</p>` : ''}${item.sets.length ? `<table><thead><tr><th>세트</th><th>중량</th><th>횟수</th><th>메모</th></tr></thead><tbody>${item.sets.map((set, i) => `<tr><td>${i+1}</td><td>${String(set.weight).trim() === '' ? '—' : escapeHtml(set.weight) + ' kg'}</td><td>${String(set.reps).trim() === '' ? '—' : escapeHtml(set.reps) + '회'}</td><td>${escapeHtml(set.note)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">세트 기록 없음</p>'}</section>`).join('')}</div>
+  const workouts = historyWorkouts();
+  $('historyCount').textContent = `${workouts.length}개의 운동 기록`;
+  $('historyList').innerHTML = workouts.map(w => `<details class="history-card">
+    <summary><strong>${escapeHtml(w.routineTitle || '이전 운동')}</strong><small>${escapeHtml(w.date)}</small></summary>
+    <div class="history-content">${w.note ? `<p class="history-note">${escapeHtml(w.note)}</p>` : ''}
+    ${w.exercises.map(item => `<section><h3>${escapeHtml(item.exercise)}</h3>${setTable(item)}</section>`).join('')}</div>
   </details>`).join('') || '<p class="empty">최종 저장한 운동이 여기에 쌓입니다.</p>';
+}
+function renderExerciseHistory() {
+  const groups = new Map();
+  for (const workout of historyWorkouts()) for (const item of workout.exercises) {
+    if (!item.sets.some(set => Number(set.reps) > 0)) continue;
+    const key = normalizeName(item.exercise);
+    if (!groups.has(key)) groups.set(key, {name:item.exercise, entries:[]});
+    groups.get(key).entries.push({workout,item});
+  }
+  $('byExerciseList').innerHTML = [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(group =>
+    `<details class="history-card"><summary><strong>${escapeHtml(group.name)}</strong><small>${group.entries.length}회 기록</small></summary>
+    <div class="history-content">${group.entries.map(({workout,item}) =>
+      `<section><h3>${escapeHtml(workout.date)}${workout.routineTitle ? ' · '+escapeHtml(workout.routineTitle) : ''}</h3>${setTable(item)}</section>`).join('')}</div></details>`
+  ).join('') || '<p class="empty">세트를 기록한 운동이 여기에 표시됩니다.</p>';
 }
 function exerciseSuggestions(query) {
   const key = normalizeName(query);
@@ -262,7 +349,9 @@ function chooseSuggestion(index) {
   addNamedExercise(suggestions[index].exercise); $('exerciseName').value = ''; closeSuggestions(); $('exerciseName').focus();
 }
 function showView(view) {
-  $('homeScreen').hidden = view !== 'home'; $('routineScreen').hidden = view !== 'routine'; $('historyScreen').hidden = view !== 'history'; if (view === 'history') renderHistory();
+  $('homeScreen').hidden = view !== 'home'; $('routineScreen').hidden = view !== 'routine'; $('historyScreen').hidden = view !== 'history'; $('byExerciseScreen').hidden = view !== 'byExercise';
+  if (view === 'history') renderHistory();
+  if (view === 'byExercise') renderExerciseHistory();
   document.querySelectorAll('[data-view]').forEach(button => button.classList.toggle('active', button.dataset.view === view));
 }
 function renderRoutines() {
@@ -279,7 +368,7 @@ function renderEditor() {
   $('routineForm').hidden = Boolean(routineDraft);
   if (!routineDraft) return;
   $('editingTitle').value = routineDraft.title;
-  $('routineItems').innerHTML = routineDraft.exerciseItems.map((item, i) => `<div class="routine-item" data-routine-index="${i}"><span class="routine-item-name">${i+1}. ${escapeHtml(item.exercise)}</span>${orderButtons(i, routineDraft.exerciseItems.length, item.exercise, 'data-move-routine')}<button type="button" class="secondary" data-remove-routine="${i}" aria-label="${escapeHtml(item.exercise)} 루틴에서 삭제">×</button></div>`).join('') || '<p class="hint">아래에서 운동을 골라 루틴에 추가하세요.</p>';
+  $('routineItems').innerHTML = routineDraft.exerciseItems.map((item, i) => `<div class="routine-item" data-routine-index="${i}"><span class="routine-item-name">${i+1}. ${escapeHtml(item.exercise)}</span>${dragHandle(i, item.exercise)}<button type="button" class="secondary" data-remove-routine="${i}" aria-label="${escapeHtml(item.exercise)} 루틴에서 삭제">×</button></div>`).join('') || '<p class="hint">아래에서 운동을 골라 루틴에 추가하세요.</p>';
   renderRoutineChoices();
 }
 function renderRoutineChoices() {
@@ -298,10 +387,16 @@ function toggleRoutineExercise(exercise) {
   renderEditor();
 }
 function loadRoutine(routine) {
+  const before = draft.exercises.length;
+
   for (const item of routine.exerciseItems || []) {
     if (!draft.exercises.some(existing => normalizeName(existing.exercise) === normalizeName(item.exercise))) {
       draft.exercises.push({...item, id: uid(), note: '', sets: [blankSet()]});
     }
+  }
+  if (draft.exercises.length > before) {
+    draft.routineTitle = before && draft.routineTitle && draft.routineTitle !== routine.title
+      ? draft.routineTitle + ' + ' + routine.title : routine.title;
   }
   changed(); renderDay(); showView('home');
 }
@@ -341,6 +436,8 @@ $('backupButton').onclick=()=>{
   const link=document.createElement('a');link.href=url;link.download=`짐노트-기록-루틴-백업-${today()}.json`;link.click();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
 };
+enableSorting($('exerciseList'), '[data-exercise]', () => draft.exercises, () => { changed(); renderDay(); });
+enableSorting($('routineItems'), '[data-routine-index]', () => routineDraft.exerciseItems, renderEditor);
 $('confirmMessage').onclick=()=>$('message').close();
 $('saveButton').onclick=saveDay;
 $('exerciseNameForm').onsubmit = event => { event.preventDefault(); addNamedExercise($('exerciseName').value); $('exerciseName').value = ''; closeSuggestions(); };
@@ -359,17 +456,11 @@ $('exerciseList').oninput=event=>{
   changed();
 };
 $('exerciseList').onclick=event=>{
-  const move=event.target.closest('[data-move-exercise]');
-  if(move){
-    event.preventDefault();
-    const index=Number(move.closest('[data-exercise]').dataset.exercise), direction=Number(move.dataset.moveExercise);
-    if(moveDraftExercise(index,direction)) document.querySelector(`[data-exercise="${index+direction}"] summary`)?.focus();
-    return;
-  }
+  if(event.target.closest('[data-drag]')) { event.preventDefault(); return; }
   const button=event.target.closest('[data-action]');if(!button)return;
   const i=Number(button.closest('[data-exercise]').dataset.exercise),item=draft.exercises[i];
   if(button.dataset.action==='save-exercise') { saveExercise(i); return; }
-  if(button.dataset.action==='remove-exercise') {if(!confirm(`${item.exercise}을 이 노트에서 삭제할까요?`))return;draft.exercises.splice(i,1);}
+  if(button.dataset.action==='remove-exercise') {if(!confirm(`${item.exercise}을 이 노트에서 삭제할까요?`))return;draft.exercises.splice(i,1);if(!draft.exercises.length) delete draft.routineTitle;}
   if(button.dataset.action==='add-set')item.sets.push(blankSet());
   if(button.dataset.action==='remove-set')item.sets.pop();
   changed();renderDay();
@@ -397,12 +488,6 @@ $('routineList').onclick=event=>{
 };
 $('editingTitle').oninput=event=>routineDraft.title=event.target.value;
 $('routineItems').onclick=event=>{
-  const move=event.target.closest('[data-move-routine]');
-  if(move){
-    const index=Number(move.closest('[data-routine-index]').dataset.routineIndex), direction=Number(move.dataset.moveRoutine);
-    if(moveRoutineExercise(index,direction)) document.querySelector(`[data-routine-index="${index+direction}"] [data-remove-routine]`)?.focus();
-    return;
-  }
   const button=event.target.closest('[data-remove-routine]');
   if(button){routineDraft.exerciseItems.splice(Number(button.dataset.removeRoutine),1);renderEditor();}
 };

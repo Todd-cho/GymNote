@@ -160,9 +160,16 @@ dialog h2 { margin-top: 0; }
 .history-content th:first-child { width: 12%; }
 .history-content th:nth-child(2), .history-content th:nth-child(3) { width: 22%; }
 
-.order-controls { display: inline-flex; gap: 4px; flex-shrink: 0; }
-.order-controls button, .routine-item > button { min-width: 40px; min-height: 40px; padding: 8px; }
-.order-controls button:disabled { opacity: .3; cursor: default; }
+nav button { flex: 1; padding: 9px 2px; white-space: nowrap; font-size: clamp(11px, 3.4vw, 13px); }
+.drag-handle { touch-action: none; user-select: none; cursor: grab; background: transparent; color: var(--accent); padding: 6px; min-width: 42px; font-size: 19px; flex-shrink: 0; }
+.dragging { opacity: .55; }
+.dragging .drag-handle { cursor: grabbing; }
+.drop-before { box-shadow: 0 -3px var(--accent); }
+.drop-after { box-shadow: 0 3px var(--accent); }
+.history-card summary small { white-space: nowrap; margin-left: 12px; }
+.history-card summary strong { overflow-wrap: anywhere; }
+#activeRoutine:empty { display: none; }
+.routine-item > button { min-width: 40px; padding: 8px; }
 .exercise-title { min-width: 0; overflow-wrap: anywhere; }
 .exercise-card .set-count { flex-shrink: 0; }
 #routineItems { display: grid; gap: 8px; }

@@ -1,621 +1,146 @@
-// Attached workout export, 2026-12-09. Independent all-time maxima; never cleared by browser storage.
+// Paired records and sessions from the original workout export.
 const RECORD_BASELINE = [
-  {
-    "exercise": "덤벨 레터럴 레이즈",
-    "category": "어깨",
-    "weight": 6.0,
-    "reps": 30.0
-  },
-  {
-    "exercise": "덤벨 로우",
-    "category": "등",
-    "weight": 32.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "덤벨 바이셉 컬",
-    "category": "이두/전완",
-    "weight": 12.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "덤벨 숄더 프레스",
-    "category": "어깨",
-    "weight": 24.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "덤벨 스티프 레그 데드리프트",
-    "category": "하체",
-    "weight": 22.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "데드리프트",
-    "category": "하체",
-    "weight": 100.0,
-    "reps": 6.0
-  },
-  {
-    "exercise": "디클라인 체스트 프레스 머신",
-    "category": "가슴",
-    "weight": 70.0,
-    "reps": 11.0
-  },
-  {
-    "exercise": "디클라인 풀오버",
-    "category": "가슴",
-    "weight": 16.0,
-    "reps": 20.0
-  },
-  {
-    "exercise": "딥스",
-    "category": "가슴",
-    "weight": 2025.0,
-    "reps": 13.0
-  },
-  {
-    "exercise": "라잉 바벨 트라이셉 익스텐션",
-    "category": "삼두근",
-    "weight": 20.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "랫 풀다운 뉴트럴 그립",
-    "category": "등",
-    "weight": 40.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "랫 풀다운 와이드 그립",
-    "category": "등",
-    "weight": 20.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "랫 풀다운 중간 그립",
-    "category": "등",
-    "weight": 50.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "레그 레이즈",
-    "category": "직접 입력",
-    "weight": 0.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "레그 익스텐션",
-    "category": "하체",
-    "weight": 55.0,
-    "reps": 30.0
-  },
-  {
-    "exercise": "레그 컬",
-    "category": "하체",
-    "weight": 45.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "로우 로우",
-    "category": "등",
-    "weight": 25.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "롱풀",
-    "category": "등",
-    "weight": 77.0,
-    "reps": 11.0
-  },
-  {
-    "exercise": "리버스 펙덱 플라이",
-    "category": "어깨",
-    "weight": 52.5,
-    "reps": 20.0
-  },
-  {
-    "exercise": "맥그립 랫풀다운",
-    "category": "직접 입력",
-    "weight": 65.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "머신 레그 프레스",
-    "category": "하체",
-    "weight": 80.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "머신 숄더 프레스",
-    "category": "어깨",
-    "weight": 55.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "머신 체스트 프레스",
-    "category": "가슴",
-    "weight": 60.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "머신 핵스쿼트",
-    "category": "하체",
-    "weight": 70.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "바벨 로우",
-    "category": "등",
-    "weight": 22.5,
-    "reps": 20.0
-  },
-  {
-    "exercise": "바벨 바이셉 컬",
-    "category": "이두/전완",
-    "weight": 2.5,
-    "reps": 12.0
-  },
-  {
-    "exercise": "바벨 벤치프레스",
-    "category": "직접 입력",
-    "weight": 20.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "바벨 슈러그",
-    "category": "등",
-    "weight": 10.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "바벨 티바로우",
-    "category": "등",
-    "weight": 55.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "밤레레",
-    "category": "직접 입력",
-    "weight": 8.0,
-    "reps": 22.0
-  },
-  {
-    "exercise": "벤치 프레스",
-    "category": "가슴",
-    "weight": 30.0,
-    "reps": 20.0
-  },
-  {
-    "exercise": "불가리안 스플릿 스쿼트",
-    "category": "하체",
-    "weight": 14.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "불스스",
-    "category": "직접 입력",
-    "weight": 20.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "브이 스쿼트",
-    "category": "하체",
-    "weight": 60.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "비하인드 넥프레스 머신",
-    "category": "직접 입력",
-    "weight": 15.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "사레레",
-    "category": "직접 입력",
-    "weight": 5.0,
-    "reps": 20.0
-  },
-  {
-    "exercise": "사이드 레터럴 레이즈",
-    "category": "어깨",
-    "weight": 4.0,
-    "reps": 22.0
-  },
-  {
-    "exercise": "사이드 크런치",
-    "category": "하체",
-    "weight": 0.0,
-    "reps": 20.0
-  },
-  {
-    "exercise": "스미스 머신 바벨 로우",
-    "category": "등",
-    "weight": 22.5,
-    "reps": 12.0
-  },
-  {
-    "exercise": "스미스 머신 바벨 슈러그",
-    "category": "등",
-    "weight": 10.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "스미스 머신 비하인드 넥 프레스",
-    "category": "어깨",
-    "weight": 7.5,
-    "reps": 15.0
-  },
-  {
-    "exercise": "스미스 머신 숄더 프레스",
-    "category": "어깨",
-    "weight": 35.0,
-    "reps": 30.0
-  },
-  {
-    "exercise": "스미스 머신 스쿼트",
-    "category": "하체",
-    "weight": 45.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "스티프 데드리프트",
-    "category": "하체",
-    "weight": 40.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "시티드 로우",
-    "category": "등",
-    "weight": 65.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "시티드 로우 (넓은 그립)",
-    "category": "등",
-    "weight": 45.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "아틀란티스 숄더 프레스",
-    "category": "직접 입력",
-    "weight": 15.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "암 풀다운",
-    "category": "등",
-    "weight": 30.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "어브덕션",
-    "category": "하체",
-    "weight": 45.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "언더그립 맥그립 랫풀다운",
-    "category": "등",
-    "weight": 40.0,
-    "reps": 17.0
-  },
-  {
-    "exercise": "언더그립 풀오버",
-    "category": "직접 입력",
-    "weight": 45.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "언더그립 풀오버 머신",
-    "category": "가슴",
-    "weight": 45.0,
-    "reps": 20.0
-  },
-  {
-    "exercise": "오버헤드 프레스",
-    "category": "어깨",
-    "weight": 17.5,
-    "reps": 10.0
-  },
-  {
-    "exercise": "와이드 랫 풀다운 머신",
-    "category": "등",
-    "weight": 25.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "원암 덤벨로우",
-    "category": "직접 입력",
-    "weight": 28.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "윗가슴 케이블 플라이",
-    "category": "가슴",
-    "weight": 10.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "인클라인 덤벨 체스트 프레스",
-    "category": "가슴",
-    "weight": 26.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "인클라인 덤벨 체스트 플라이",
-    "category": "가슴",
-    "weight": 15.0,
-    "reps": 8.0
-  },
-  {
-    "exercise": "인클라인 덤벨 컬",
-    "category": "직접 입력",
-    "weight": 10.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "인클라인 덤벨 컬",
-    "category": "이두/전완",
-    "weight": 10.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "인클라인 덤벨 프리쳐컬",
-    "category": "직접 입력",
-    "weight": 10.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "인클라인 바벨 벤치 프레스",
-    "category": "가슴",
-    "weight": 20.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "인클라인 벤치 프레스 머신",
-    "category": "직접 입력",
-    "weight": 32.5,
-    "reps": 15.0
-  },
-  {
-    "exercise": "인클라인 사레레",
-    "category": "직접 입력",
-    "weight": 3.0,
-    "reps": 20.0
-  },
-  {
-    "exercise": "인클라인 스미스 머신 벤치 프레스",
-    "category": "가슴",
-    "weight": 20.0,
-    "reps": 8.0
-  },
-  {
-    "exercise": "인클라인 체스트 플라이 머신",
-    "category": "가슴",
-    "weight": 20.0,
-    "reps": 16.0
-  },
-  {
-    "exercise": "인클라인 프레스 머신",
-    "category": "가슴",
-    "weight": 32.5,
-    "reps": 12.0
-  },
-  {
-    "exercise": "천국의 계단",
-    "category": "직접 입력",
-    "weight": 4.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "체스트 서포티드 덤벨 로우",
-    "category": "등",
-    "weight": 10.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "체스트 서포티드 티바 로우",
-    "category": "등",
-    "weight": 57.5,
-    "reps": 23.0
-  },
-  {
-    "exercise": "케이블 뉴트럴 다운",
-    "category": "직접 입력",
-    "weight": 25.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "케이블 레터럴 레이즈",
-    "category": "어깨",
-    "weight": 7.0,
-    "reps": 20.0
-  },
-  {
-    "exercise": "케이블 로프 삼두",
-    "category": "직접 입력",
-    "weight": 35.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "케이블 리버스 플라이",
-    "category": "어깨",
-    "weight": 10.0,
-    "reps": 30.0
-  },
-  {
-    "exercise": "케이블 바이셉 컬",
-    "category": "이두/전완",
-    "weight": 20.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "케이블 베이지안 컬",
-    "category": "직접 입력",
-    "weight": 15.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "케이블 업라이트 로우",
-    "category": "직접 입력",
-    "weight": 40.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "케이블 오버헤드 트라이셉 익스텐션",
-    "category": "삼두근",
-    "weight": 35.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "케이블 이지바 삼두",
-    "category": "직접 입력",
-    "weight": 40.0,
-    "reps": 8.0
-  },
-  {
-    "exercise": "케이블 체스트 플라이",
-    "category": "가슴",
-    "weight": 37.5,
-    "reps": 25.0
-  },
-  {
-    "exercise": "케이블 트라이셉 익스텐션",
-    "category": "삼두근",
-    "weight": 35.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "케이블 트라이셉 푸시다운",
-    "category": "삼두근",
-    "weight": 45.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "케이블 프론트 레이즈",
-    "category": "어깨",
-    "weight": 20.0,
-    "reps": 50.0
-  },
-  {
-    "exercise": "케이블 해머 바이셉 컬",
-    "category": "직접 입력",
-    "weight": 40.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "케이블 헤머컬",
-    "category": "이두/전완",
-    "weight": 40.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "크런치",
-    "category": "하체",
-    "weight": 50.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "클로즈 그립 랫풋다운",
-    "category": "직접 입력",
-    "weight": 1.0,
-    "reps": 4.0
-  },
-  {
-    "exercise": "토로우",
-    "category": "직접 입력",
-    "weight": 25.0,
-    "reps": 8.0
-  },
-  {
-    "exercise": "토처 시티드로우",
-    "category": "등",
-    "weight": 97.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "토처 핵프레스",
-    "category": "직접 입력",
-    "weight": 40.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "투암 하이로우",
-    "category": "등",
-    "weight": 25.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "티바 로우",
-    "category": "등",
-    "weight": 50.0,
-    "reps": 6.0
-  },
-  {
-    "exercise": "파나타 서클 로우",
-    "category": "가슴",
-    "weight": 50.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "펜들레이 로우",
-    "category": "직접 입력",
-    "weight": 15.0,
-    "reps": 8.0
-  },
-  {
-    "exercise": "풀업",
-    "category": "직접 입력",
-    "weight": 35.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "풀업 오버 그립",
-    "category": "등",
-    "weight": 25.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "프리처컬",
-    "category": "이두/전완",
-    "weight": 8.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "하이 로우",
-    "category": "등",
-    "weight": 40.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "해머컬",
-    "category": "이두/전완",
-    "weight": 14.0,
-    "reps": 10.0
-  },
-  {
-    "exercise": "행잉 레그 레이즈",
-    "category": "하체",
-    "weight": 0.0,
-    "reps": 13.0
-  },
-  {
-    "exercise": "후면 레이즈",
-    "category": "등",
-    "weight": 16.0,
-    "reps": 15.0
-  },
-  {
-    "exercise": "힙 쓰러스트",
-    "category": "하체",
-    "weight": 30.0,
-    "reps": 12.0
-  },
-  {
-    "exercise": "힙 어브덕션",
-    "category": "하체",
-    "weight": 37.5,
-    "reps": 15.0
-  }
+  {"exercise": "덤벨 레터럴 레이즈", "category": "어깨", "weight": 6.0, "reps": 20},
+  {"exercise": "덤벨 로우", "category": "등", "weight": 32.0, "reps": 10},
+  {"exercise": "덤벨 바이셉 컬", "category": "이두/전완", "weight": 12.0, "reps": 8},
+  {"exercise": "덤벨 숄더 프레스", "category": "어깨", "weight": 24.0, "reps": 10},
+  {"exercise": "덤벨 스티프 레그 데드리프트", "category": "하체", "weight": 22.0, "reps": 10},
+  {"exercise": "데드리프트", "category": "하체", "weight": 100.0, "reps": 5},
+  {"exercise": "디클라인 체스트 프레스 머신", "category": "가슴", "weight": 70.0, "reps": 10},
+  {"exercise": "디클라인 풀오버", "category": "가슴", "weight": 16.0, "reps": 12},
+  {"exercise": "딥스", "category": "가슴", "weight": 2025.0, "reps": 12},
+  {"exercise": "라잉 바벨 트라이셉 익스텐션", "category": "삼두근", "weight": 20.0, "reps": 12},
+  {"exercise": "랫 풀다운 뉴트럴 그립", "category": "등", "weight": 40.0, "reps": 10},
+  {"exercise": "랫 풀다운 와이드 그립", "category": "등", "weight": 20.0, "reps": 12},
+  {"exercise": "랫 풀다운 중간 그립", "category": "등", "weight": 50.0, "reps": 10},
+  {"exercise": "레그 레이즈", "category": "직접 입력", "weight": 0.0, "reps": 12},
+  {"exercise": "레그 익스텐션", "category": "하체", "weight": 55.0, "reps": 10},
+  {"exercise": "레그 컬", "category": "하체", "weight": 45.0, "reps": 10},
+  {"exercise": "로우 로우", "category": "등", "weight": 25.0, "reps": 11},
+  {"exercise": "롱풀", "category": "등", "weight": 77.0, "reps": 11},
+  {"exercise": "리버스 펙덱 플라이", "category": "어깨", "weight": 52.5, "reps": 8},
+  {"exercise": "맥그립 랫풀다운", "category": "직접 입력", "weight": 65.0, "reps": 7},
+  {"exercise": "머신 레그 프레스", "category": "하체", "weight": 80.0, "reps": 8},
+  {"exercise": "머신 숄더 프레스", "category": "어깨", "weight": 55.0, "reps": 12},
+  {"exercise": "머신 체스트 프레스", "category": "가슴", "weight": 60.0, "reps": 8},
+  {"exercise": "머신 핵스쿼트", "category": "하체", "weight": 70.0, "reps": 4},
+  {"exercise": "바벨 로우", "category": "등", "weight": 22.5, "reps": 8},
+  {"exercise": "바벨 바이셉 컬", "category": "이두/전완", "weight": 2.5, "reps": 10},
+  {"exercise": "바벨 벤치프레스", "category": "직접 입력", "weight": 20.0, "reps": 8},
+  {"exercise": "바벨 슈러그", "category": "등", "weight": 10.0, "reps": 15},
+  {"exercise": "바벨 티바로우", "category": "등", "weight": 55.0, "reps": 8},
+  {"exercise": "밤레레", "category": "직접 입력", "weight": 8.0, "reps": 15},
+  {"exercise": "벤치 프레스", "category": "가슴", "weight": 30.0, "reps": 6},
+  {"exercise": "불가리안 스플릿 스쿼트", "category": "하체", "weight": 14.0, "reps": 10},
+  {"exercise": "불스스", "category": "직접 입력", "weight": 20.0, "reps": 10},
+  {"exercise": "브이 스쿼트", "category": "하체", "weight": 60.0, "reps": 6},
+  {"exercise": "비하인드 넥프레스 머신", "category": "직접 입력", "weight": 15.0, "reps": 14},
+  {"exercise": "사레레", "category": "직접 입력", "weight": 5.0, "reps": 20},
+  {"exercise": "사이드 레터럴 레이즈", "category": "어깨", "weight": 4.0, "reps": 22},
+  {"exercise": "사이드 크런치", "category": "하체", "weight": 0.0, "reps": 20},
+  {"exercise": "스미스 머신 바벨 로우", "category": "등", "weight": 22.5, "reps": 10},
+  {"exercise": "스미스 머신 바벨 슈러그", "category": "등", "weight": 10.0, "reps": 10},
+  {"exercise": "스미스 머신 비하인드 넥 프레스", "category": "어깨", "weight": 7.5, "reps": 15},
+  {"exercise": "스미스 머신 숄더 프레스", "category": "어깨", "weight": 35.0, "reps": 5},
+  {"exercise": "스미스 머신 스쿼트", "category": "하체", "weight": 45.0, "reps": 2},
+  {"exercise": "스티프 데드리프트", "category": "하체", "weight": 40.0, "reps": 3},
+  {"exercise": "시티드 로우", "category": "등", "weight": 65.0, "reps": 8},
+  {"exercise": "시티드 로우 (넓은 그립)", "category": "등", "weight": 45.0, "reps": 10},
+  {"exercise": "아틀란티스 숄더 프레스", "category": "직접 입력", "weight": 15.0, "reps": 7},
+  {"exercise": "암 풀다운", "category": "등", "weight": 30.0, "reps": 12},
+  {"exercise": "어브덕션", "category": "하체", "weight": 45.0, "reps": 12},
+  {"exercise": "언더그립 맥그립 랫풀다운", "category": "등", "weight": 40.0, "reps": 15},
+  {"exercise": "언더그립 풀오버", "category": "직접 입력", "weight": 45.0, "reps": 9},
+  {"exercise": "언더그립 풀오버 머신", "category": "가슴", "weight": 45.0, "reps": 8},
+  {"exercise": "오버헤드 프레스", "category": "어깨", "weight": 17.5, "reps": 3},
+  {"exercise": "와이드 랫 풀다운 머신", "category": "등", "weight": 25.0, "reps": 15},
+  {"exercise": "원암 덤벨로우", "category": "직접 입력", "weight": 28.0, "reps": 12},
+  {"exercise": "윗가슴 케이블 플라이", "category": "가슴", "weight": 10.0, "reps": 12},
+  {"exercise": "인클라인 덤벨 체스트 프레스", "category": "가슴", "weight": 26.0, "reps": 8},
+  {"exercise": "인클라인 덤벨 체스트 플라이", "category": "가슴", "weight": 15.0, "reps": 8},
+  {"exercise": "인클라인 덤벨 컬", "category": "직접 입력", "weight": 10.0, "reps": 15},
+  {"exercise": "인클라인 덤벨 컬", "category": "이두/전완", "weight": 10.0, "reps": 12},
+  {"exercise": "인클라인 덤벨 프리쳐컬", "category": "직접 입력", "weight": 10.0, "reps": 12},
+  {"exercise": "인클라인 바벨 벤치 프레스", "category": "가슴", "weight": 20.0, "reps": 8},
+  {"exercise": "인클라인 벤치 프레스 머신", "category": "직접 입력", "weight": 32.5, "reps": 10},
+  {"exercise": "인클라인 사레레", "category": "직접 입력", "weight": 3.0, "reps": 20},
+  {"exercise": "인클라인 스미스 머신 벤치 프레스", "category": "가슴", "weight": 20.0, "reps": 8},
+  {"exercise": "인클라인 체스트 플라이 머신", "category": "가슴", "weight": 20.0, "reps": 7},
+  {"exercise": "인클라인 프레스 머신", "category": "가슴", "weight": 32.5, "reps": 8},
+  {"exercise": "천국의 계단", "category": "직접 입력", "weight": 4.0, "reps": 10},
+  {"exercise": "체스트 서포티드 덤벨 로우", "category": "등", "weight": 10.0, "reps": 12},
+  {"exercise": "체스트 서포티드 티바 로우", "category": "등", "weight": 57.5, "reps": 6},
+  {"exercise": "케이블 뉴트럴 다운", "category": "직접 입력", "weight": 25.0, "reps": 12},
+  {"exercise": "케이블 레터럴 레이즈", "category": "어깨", "weight": 7.0, "reps": 15},
+  {"exercise": "케이블 로프 삼두", "category": "직접 입력", "weight": 35.0, "reps": 12},
+  {"exercise": "케이블 리버스 플라이", "category": "어깨", "weight": 10.0, "reps": 10},
+  {"exercise": "케이블 바이셉 컬", "category": "이두/전완", "weight": 20.0, "reps": 6},
+  {"exercise": "케이블 베이지안 컬", "category": "직접 입력", "weight": 15.0, "reps": 10},
+  {"exercise": "케이블 업라이트 로우", "category": "직접 입력", "weight": 40.0, "reps": 12},
+  {"exercise": "케이블 오버헤드 트라이셉 익스텐션", "category": "삼두근", "weight": 35.0, "reps": 12},
+  {"exercise": "케이블 이지바 삼두", "category": "직접 입력", "weight": 40.0, "reps": 8},
+  {"exercise": "케이블 체스트 플라이", "category": "가슴", "weight": 37.5, "reps": 12},
+  {"exercise": "케이블 트라이셉 익스텐션", "category": "삼두근", "weight": 35.0, "reps": 12},
+  {"exercise": "케이블 트라이셉 푸시다운", "category": "삼두근", "weight": 45.0, "reps": 8},
+  {"exercise": "케이블 프론트 레이즈", "category": "어깨", "weight": 20.0, "reps": 20},
+  {"exercise": "케이블 해머 바이셉 컬", "category": "직접 입력", "weight": 40.0, "reps": 10},
+  {"exercise": "케이블 헤머컬", "category": "이두/전완", "weight": 40.0, "reps": 12},
+  {"exercise": "크런치", "category": "하체", "weight": 50.0, "reps": 11},
+  {"exercise": "클로즈 그립 랫풋다운", "category": "직접 입력", "weight": 1.0, "reps": 4},
+  {"exercise": "토로우", "category": "직접 입력", "weight": 25.0, "reps": 8},
+  {"exercise": "토처 시티드로우", "category": "등", "weight": 97.0, "reps": 12},
+  {"exercise": "토처 핵프레스", "category": "직접 입력", "weight": 40.0, "reps": 10},
+  {"exercise": "투암 하이로우", "category": "등", "weight": 25.0, "reps": 10},
+  {"exercise": "티바 로우", "category": "등", "weight": 50.0, "reps": 6},
+  {"exercise": "파나타 서클 로우", "category": "가슴", "weight": 50.0, "reps": 8},
+  {"exercise": "펜들레이 로우", "category": "직접 입력", "weight": 15.0, "reps": 8},
+  {"exercise": "풀업", "category": "직접 입력", "weight": 35.0, "reps": 12},
+  {"exercise": "풀업 오버 그립", "category": "등", "weight": 25.0, "reps": 10},
+  {"exercise": "프리처컬", "category": "이두/전완", "weight": 8.0, "reps": 15},
+  {"exercise": "하이 로우", "category": "등", "weight": 40.0, "reps": 8},
+  {"exercise": "해머컬", "category": "이두/전완", "weight": 14.0, "reps": 8},
+  {"exercise": "행잉 레그 레이즈", "category": "하체", "weight": 0.0, "reps": 13},
+  {"exercise": "후면 레이즈", "category": "등", "weight": 16.0, "reps": 12},
+  {"exercise": "힙 쓰러스트", "category": "하체", "weight": 30.0, "reps": 10},
+  {"exercise": "힙 어브덕션", "category": "하체", "weight": 37.5, "reps": 15}
+];
+const ARCHIVED_WORKOUTS = [
+  {"date": "2026-10-26", "completedAt": "2026-10-26T08:07:29.507Z", "exercises": [{"exercise": "덤벨 레터럴 레이즈", "category": "어깨", "sets": [{"weight": "3", "reps": "30", "note": ""}, {"weight": "4", "reps": "20", "note": ""}, {"weight": "6", "reps": "20", "note": ""}, {"weight": "6", "reps": "20", "note": ""}]}, {"exercise": "랫 풀다운 중간 그립", "category": "등", "sets": [{"weight": "40", "reps": "12", "note": ""}, {"weight": "45", "reps": "10", "note": ""}, {"weight": "50", "reps": "10", "note": ""}, {"weight": "35", "reps": "15", "note": ""}, {"weight": "30", "reps": "12", "note": ""}]}, {"exercise": "리버스 펙덱 플라이", "category": "어깨", "sets": [{"weight": "22.5", "reps": "20", "note": "원암"}, {"weight": "37.5", "reps": "15", "note": ""}, {"weight": "45", "reps": "12", "note": "+ 30-8회"}, {"weight": "37.5", "reps": "15", "note": "30 -6회"}]}, {"exercise": "머신 숄더 프레스", "category": "어깨", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "12.5", "reps": "8", "note": ""}, {"weight": "15", "reps": "12", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "55", "reps": "12", "note": "뉴텍 머신으로 트리플 드롭 35/5,20/8"}]}, {"exercise": "언더그립 풀오버 머신", "category": "가슴", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "15", "reps": "20", "note": ""}, {"weight": "15", "reps": "20", "note": ""}]}, {"exercise": "케이블 뉴트럴 다운", "category": "직접 입력", "sets": [{"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "25", "reps": "10", "note": ""}]}, {"exercise": "케이블 업라이트 로우", "category": "직접 입력", "sets": [{"weight": "30", "reps": "12", "note": ""}, {"weight": "40", "reps": "12", "note": ""}, {"weight": "35", "reps": "12", "note": ""}, {"weight": "35", "reps": "12", "note": ""}]}, {"exercise": "하이 로우", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "30", "reps": "7", "note": ""}, {"weight": "35", "reps": "9", "note": ""}, {"weight": "25", "reps": "12", "note": ""}]}]},
+  {"date": "2026-11-09", "completedAt": "2026-11-09T12:39:58.530Z", "exercises": [{"exercise": "덤벨 레터럴 레이즈", "category": "어깨", "sets": [{"weight": "4", "reps": "15", "note": ""}, {"weight": "4", "reps": "20", "note": ""}, {"weight": "4", "reps": "20", "note": ""}, {"weight": "4", "reps": "20", "note": ""}]}, {"exercise": "덤벨 로우", "category": "등", "sets": [{"weight": "16", "reps": "12", "note": ""}, {"weight": "22", "reps": "8", "note": ""}, {"weight": "30", "reps": "10", "note": ""}, {"weight": "32", "reps": "10", "note": ""}, {"weight": "24", "reps": "15", "note": ""}]}, {"exercise": "스미스 머신 바벨 슈러그", "category": "등", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "2.5", "reps": "12", "note": ""}, {"weight": "2.5", "reps": "12", "note": ""}]}, {"exercise": "스미스 머신 숄더 프레스", "category": "어깨", "sets": [{"weight": "20", "reps": "8", "note": ""}, {"weight": "20", "reps": "5", "note": ""}, {"weight": "30", "reps": "8", "note": ""}, {"weight": "35", "reps": "5", "note": ""}, {"weight": "25", "reps": "8", "note": ""}]}, {"exercise": "시티드 로우", "category": "등", "sets": [{"weight": "40", "reps": "10", "note": ""}, {"weight": "55", "reps": "8", "note": ""}, {"weight": "60", "reps": "9", "note": ""}, {"weight": "65", "reps": "8", "note": ""}]}, {"exercise": "언더그립 풀오버 머신", "category": "가슴", "sets": [{"weight": "35", "reps": "10", "note": ""}, {"weight": "40", "reps": "10", "note": ""}, {"weight": "45", "reps": "8", "note": ""}]}, {"exercise": "케이블 리버스 플라이", "category": "어깨", "sets": [{"weight": "5", "reps": "15", "note": ""}, {"weight": "5", "reps": "15", "note": ""}, {"weight": "10", "reps": "10", "note": ""}, {"weight": "5", "reps": "15", "note": ""}]}, {"exercise": "풀업 오버 그립", "category": "등", "sets": [{"weight": "15", "reps": "12", "note": ""}, {"weight": "15", "reps": "9", "note": ""}, {"weight": "15", "reps": "8", "note": ""}, {"weight": "20", "reps": "9", "note": ""}, {"weight": "20", "reps": "8", "note": ""}]}]},
+  {"date": "2026-11-18", "completedAt": "2026-11-18T08:20:19.615Z", "exercises": [{"exercise": "덤벨 레터럴 레이즈", "category": "어깨", "sets": [{"weight": "4", "reps": "20", "note": ""}, {"weight": "4", "reps": "20", "note": ""}, {"weight": "4", "reps": "20", "note": ""}]}, {"exercise": "머신 숄더 프레스", "category": "어깨", "sets": [{"weight": "55", "reps": "10", "note": "45 5개"}, {"weight": "45", "reps": "10", "note": ""}, {"weight": "35", "reps": "15", "note": ""}]}, {"exercise": "머신 체스트 프레스", "category": "가슴", "sets": [{"weight": "55", "reps": "12", "note": ""}, {"weight": "50", "reps": "12", "note": ""}, {"weight": "50", "reps": "12", "note": ""}]}, {"exercise": "벤치 프레스", "category": "가슴", "sets": [{"weight": "10", "reps": "10", "note": ""}, {"weight": "15", "reps": "6", "note": ""}, {"weight": "20", "reps": "6", "note": ""}, {"weight": "30", "reps": "3", "note": "손목이 너무 불안정해"}, {"weight": "10", "reps": "6", "note": ""}]}, {"exercise": "인클라인 덤벨 체스트 프레스", "category": "가슴", "sets": [{"weight": "16", "reps": "12", "note": ""}, {"weight": "24", "reps": "8", "note": ""}, {"weight": "26", "reps": "8", "note": ""}, {"weight": "18", "reps": "12", "note": ""}]}, {"exercise": "케이블 오버헤드 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "25", "reps": "15", "note": ""}, {"weight": "30", "reps": "12", "note": ""}, {"weight": "30", "reps": "12", "note": ""}]}, {"exercise": "케이블 체스트 플라이", "category": "가슴", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "15", "note": ""}, {"weight": "25", "reps": "15", "note": ""}]}, {"exercise": "케이블 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "30", "reps": "8", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}]}]},
+  {"date": "2026-10-15", "completedAt": "2026-10-15T12:35:46.073Z", "exercises": [{"exercise": "덤벨 로우", "category": "등", "sets": [{"weight": "16", "reps": "12", "note": ""}, {"weight": "22", "reps": "12", "note": ""}, {"weight": "28", "reps": "12", "note": ""}, {"weight": "30", "reps": "12", "note": "rir 2"}, {"weight": "22", "reps": "15", "note": ""}]}, {"exercise": "리버스 펙덱 플라이", "category": "어깨", "sets": [{"weight": "40", "reps": "12", "note": ""}, {"weight": "45", "reps": "8", "note": ""}, {"weight": "35", "reps": "15", "note": ""}]}, {"exercise": "스미스 머신 숄더 프레스", "category": "어깨", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "30", "reps": "7", "note": "rir2"}, {"weight": "30", "reps": "8", "note": ""}, {"weight": "20", "reps": "7", "note": ""}]}, {"exercise": "암 풀다운", "category": "등", "sets": [{"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}]}, {"exercise": "케이블 레터럴 레이즈", "category": "어깨", "sets": [{"weight": "5", "reps": "20", "note": ""}, {"weight": "5", "reps": "20", "note": ""}, {"weight": "5", "reps": "20", "note": ""}]}, {"exercise": "케이블 리버스 플라이", "category": "어깨", "sets": [{"weight": "5", "reps": "20", "note": ""}]}, {"exercise": "케이블 업라이트 로우", "category": "직접 입력", "sets": [{"weight": "25", "reps": "12", "note": ""}, {"weight": "30", "reps": "15", "note": ""}]}, {"exercise": "케이블 프론트 레이즈", "category": "어깨", "sets": [{"weight": "15", "reps": "30", "note": ""}]}, {"exercise": "풀업 오버 그립", "category": "등", "sets": [{"weight": "0", "reps": "7", "note": ""}, {"weight": "0", "reps": "8", "note": "밴드 half 보조"}, {"weight": "0", "reps": "12", "note": "밴드 풀 보조"}, {"weight": "0", "reps": "10", "note": "밴드 half 보조"}, {"weight": "0", "reps": "10", "note": ""}]}, {"exercise": "하이 로우", "category": "등", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "20", "reps": "9", "note": ""}]}]},
+  {"date": "2026-10-22", "completedAt": "2026-10-22T03:16:57.918Z", "exercises": [{"exercise": "덤벨 로우", "category": "등", "sets": [{"weight": "14", "reps": "10", "note": ""}, {"weight": "24", "reps": "10", "note": ""}, {"weight": "30", "reps": "12", "note": ""}, {"weight": "32", "reps": "10", "note": ""}, {"weight": "22", "reps": "15", "note": ""}]}, {"exercise": "리버스 펙덱 플라이", "category": "어깨", "sets": [{"weight": "37.5", "reps": "20", "note": ""}, {"weight": "37.5", "reps": "20", "note": ""}, {"weight": "45", "reps": "7", "note": "30 - 5회"}]}, {"exercise": "머신 숄더 프레스", "category": "어깨", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "12.5", "reps": "12", "note": ""}]}, {"exercise": "암 풀다운", "category": "등", "sets": [{"weight": "25", "reps": "15", "note": ""}, {"weight": "30", "reps": "12", "note": ""}, {"weight": "30", "reps": "12", "note": ""}]}, {"exercise": "언더그립 풀오버 머신", "category": "가슴", "sets": [{"weight": "20", "reps": "15", "note": ""}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "25", "reps": "12", "note": ""}]}, {"exercise": "오버헤드 프레스", "category": "어깨", "sets": [{"weight": "10", "reps": "10", "note": ""}, {"weight": "17.5", "reps": "3", "note": ""}, {"weight": "15", "reps": "5", "note": ""}, {"weight": "12.5", "reps": "3", "note": ""}]}, {"exercise": "케이블 레터럴 레이즈", "category": "어깨", "sets": [{"weight": "5", "reps": "20", "note": ""}, {"weight": "7", "reps": "15", "note": ""}, {"weight": "7", "reps": "15", "note": ""}, {"weight": "7", "reps": "15", "note": ""}, {"weight": "7", "reps": "15", "note": ""}]}, {"exercise": "풀업 오버 그립", "category": "등", "sets": [{"weight": "0", "reps": "8", "note": "맨몸"}, {"weight": "20", "reps": "8", "note": "어시스트"}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "25", "reps": "10", "note": ""}]}]},
+  {"date": "2026-11-24", "completedAt": "2026-11-24T12:00:16.066Z", "exercises": [{"exercise": "덤벨 바이셉 컬", "category": "이두/전완", "sets": [{"weight": "8", "reps": "10", "note": ""}, {"weight": "10", "reps": "10", "note": ""}, {"weight": "12", "reps": "8", "note": ""}]}, {"exercise": "로우 로우", "category": "등", "sets": [{"weight": "15", "reps": "15", "note": ""}, {"weight": "12.5", "reps": "15", "note": ""}, {"weight": "12.5", "reps": "12", "note": ""}]}, {"exercise": "바벨 로우", "category": "등", "sets": [{"weight": "0", "reps": "15", "note": "* 하부타겟"}, {"weight": "15", "reps": "20", "note": "5 드랍"}]}, {"exercise": "밤레레", "category": "직접 입력", "sets": [{"weight": "4", "reps": "22", "note": ""}, {"weight": "6", "reps": "15", "note": ""}, {"weight": "8", "reps": "15", "note": ""}]}, {"exercise": "암 풀다운", "category": "등", "sets": [{"weight": "20", "reps": "15", "note": ""}, {"weight": "25", "reps": "15", "note": ""}, {"weight": "25", "reps": "15", "note": ""}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "30", "reps": "8", "note": ""}, {"weight": "50", "reps": "5", "note": ""}, {"weight": "55", "reps": "8", "note": "60/8회 *가동범위 부족 갱신 x"}, {"weight": "50", "reps": "10", "note": ""}, {"weight": "40", "reps": "23", "note": "35 30 20"}]}, {"exercise": "케이블 리버스 플라이", "category": "어깨", "sets": [{"weight": "5", "reps": "15", "note": ""}, {"weight": "5", "reps": "15", "note": ""}, {"weight": "5", "reps": "12", "note": ""}]}, {"exercise": "케이블 헤머컬", "category": "이두/전완", "sets": [{"weight": "40", "reps": "12", "note": ""}, {"weight": "35", "reps": "15", "note": ""}, {"weight": "35", "reps": "15", "note": ""}]}, {"exercise": "투암 하이로우", "category": "등", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "11", "note": ""}]}, {"exercise": "풀업", "category": "직접 입력", "sets": [{"weight": "25", "reps": "12", "note": ""}]}]},
+  {"date": "2026-11-23", "completedAt": "2026-11-23T09:20:14.408Z", "exercises": [{"exercise": "덤벨 숄더 프레스", "category": "어깨", "sets": [{"weight": "6", "reps": "10", "note": ""}, {"weight": "14", "reps": "8", "note": ""}, {"weight": "20", "reps": "5", "note": ""}, {"weight": "22", "reps": "5", "note": ""}, {"weight": "24", "reps": "10", "note": "*본셋"}, {"weight": "24", "reps": "8", "note": ""}, {"weight": "16", "reps": "12", "note": ""}]}, {"exercise": "딥스", "category": "가슴", "sets": [{"weight": "1520", "reps": "12", "note": ""}, {"weight": "2025", "reps": "12", "note": ""}, {"weight": "2025", "reps": "12", "note": ""}]}, {"exercise": "라잉 바벨 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "15", "reps": "12", "note": ""}, {"weight": "15", "reps": "12", "note": ""}, {"weight": "15", "reps": "15", "note": ""}]}, {"exercise": "사이드 레터럴 레이즈", "category": "어깨", "sets": [{"weight": "4", "reps": "20", "note": ""}, {"weight": "4", "reps": "20", "note": ""}, {"weight": "4", "reps": "20", "note": ""}, {"weight": "4", "reps": "20", "note": ""}]}, {"exercise": "스미스 머신 비하인드 넥 프레스", "category": "어깨", "sets": [{"weight": "0", "reps": "14", "note": "* 와이어 걸고 해야할듯"}, {"weight": "5", "reps": "12", "note": "와이어 걸고"}, {"weight": "7.5", "reps": "15", "note": ""}]}, {"exercise": "인클라인 벤치 프레스 머신", "category": "직접 입력", "sets": [{"weight": "20", "reps": "15", "note": ""}, {"weight": "22.5", "reps": "13", "note": ""}]}, {"exercise": "케이블 체스트 플라이", "category": "가슴", "sets": [{"weight": "37.5", "reps": "12", "note": ""}]}, {"exercise": "케이블 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}]}]},
+  {"date": "2026-12-02", "completedAt": "2026-12-02T09:02:33.002Z", "exercises": [{"exercise": "덤벨 숄더 프레스", "category": "어깨", "sets": [{"weight": "12", "reps": "10", "note": ""}, {"weight": "16", "reps": "8", "note": ""}, {"weight": "20", "reps": "5", "note": ""}, {"weight": "24", "reps": "7", "note": ""}, {"weight": "24", "reps": "7", "note": ""}, {"weight": "16", "reps": "8", "note": ""}]}, {"exercise": "딥스", "category": "가슴", "sets": [{"weight": "50", "reps": "11", "note": "* 머신"}, {"weight": "20", "reps": "13", "note": ""}, {"weight": "2025", "reps": "12", "note": ""}]}, {"exercise": "비하인드 넥프레스 머신", "category": "직접 입력", "sets": [{"weight": "10", "reps": "10", "note": ""}, {"weight": "12.5", "reps": "15", "note": ""}, {"weight": "15", "reps": "14", "note": ""}]}, {"exercise": "사이드 레터럴 레이즈", "category": "어깨", "sets": [{"weight": "4", "reps": "20", "note": ""}, {"weight": "4", "reps": "20", "note": ""}, {"weight": "4", "reps": "22", "note": ""}, {"weight": "4", "reps": "20", "note": ""}]}, {"exercise": "인클라인 벤치 프레스 머신", "category": "직접 입력", "sets": [{"weight": "20", "reps": "14", "note": ""}, {"weight": "30", "reps": "13", "note": ""}, {"weight": "32.5", "reps": "10", "note": ""}]}]},
+  {"date": "2026-11-20", "completedAt": "2026-11-20T12:01:12.331Z", "exercises": [{"exercise": "덤벨 스티프 레그 데드리프트", "category": "하체", "sets": [{"weight": "14", "reps": "10", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "20", "reps": "8", "note": ""}]}, {"exercise": "불가리안 스플릿 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "6", "reps": "10", "note": ""}, {"weight": "6", "reps": "10", "note": ""}]}, {"exercise": "사이드 크런치", "category": "하체", "sets": [{"weight": "0", "reps": "8", "note": ""}, {"weight": "0", "reps": "8", "note": ""}]}, {"exercise": "스미스 머신 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "10", "reps": "8", "note": ""}, {"weight": "20", "reps": "6", "note": ""}, {"weight": "25", "reps": "5", "note": ""}, {"weight": "30", "reps": "5", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "12.5", "reps": "10", "note": ""}]}, {"exercise": "크런치", "category": "하체", "sets": [{"weight": "35", "reps": "15", "note": ""}, {"weight": "50", "reps": "10", "note": ""}, {"weight": "40", "reps": "15", "note": ""}]}, {"exercise": "토처 핵프레스", "category": "직접 입력", "sets": [{"weight": "10", "reps": "8", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "22.5", "reps": "8", "note": ""}]}, {"exercise": "행잉 레그 레이즈", "category": "하체", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "0", "reps": "12", "note": ""}, {"weight": "0", "reps": "13", "note": ""}]}, {"exercise": "힙 어브덕션", "category": "하체", "sets": [{"weight": "37.5", "reps": "15", "note": ""}, {"weight": "37.5", "reps": "15", "note": ""}, {"weight": "37.5", "reps": "15", "note": ""}]}]},
+  {"date": "2026-11-26", "completedAt": "2026-11-26T06:56:42.996Z", "exercises": [{"exercise": "덤벨 스티프 레그 데드리프트", "category": "하체", "sets": [{"weight": "14", "reps": "8", "note": ""}, {"weight": "22", "reps": "10", "note": ""}, {"weight": "22", "reps": "8", "note": ""}, {"weight": "18", "reps": "8", "note": ""}]}, {"exercise": "레그 레이즈", "category": "직접 입력", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "0", "reps": "10", "note": ""}, {"weight": "0", "reps": "10", "note": ""}]}, {"exercise": "레그 익스텐션", "category": "하체", "sets": [{"weight": "35", "reps": "12", "note": ""}, {"weight": "35", "reps": "12", "note": ""}, {"weight": "15", "reps": "15", "note": ""}]}, {"exercise": "머신 레그 프레스", "category": "하체", "sets": [{"weight": "60", "reps": "8", "note": ""}, {"weight": "70", "reps": "13", "note": ""}, {"weight": "80", "reps": "8", "note": ""}]}, {"exercise": "불가리안 스플릿 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "8", "note": ""}, {"weight": "6", "reps": "8", "note": ""}, {"weight": "8", "reps": "10", "note": ""}]}, {"exercise": "사이드 크런치", "category": "하체", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "0", "reps": "12", "note": ""}, {"weight": "0", "reps": "15", "note": ""}]}, {"exercise": "스미스 머신 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "10", "reps": "8", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "30", "reps": "6", "note": ""}, {"weight": "20", "reps": "8", "note": ""}]}, {"exercise": "크런치", "category": "하체", "sets": [{"weight": "30", "reps": "8", "note": ""}, {"weight": "50", "reps": "8", "note": ""}, {"weight": "45", "reps": "12", "note": ""}, {"weight": "45", "reps": "12", "note": ""}, {"weight": "45", "reps": "12", "note": ""}]}, {"exercise": "힙 어브덕션", "category": "하체", "sets": [{"weight": "37.5", "reps": "12", "note": ""}, {"weight": "37.5", "reps": "12", "note": ""}]}]},
+  {"date": "2026-12-04", "completedAt": "2026-12-04T11:49:35.033Z", "exercises": [{"exercise": "덤벨 스티프 레그 데드리프트", "category": "하체", "sets": [{"weight": "18", "reps": "10", "note": ""}, {"weight": "18", "reps": "10", "note": ""}, {"weight": "18", "reps": "10", "note": ""}]}, {"exercise": "레그 익스텐션", "category": "하체", "sets": [{"weight": "40", "reps": "12", "note": ""}, {"weight": "10", "reps": "30", "note": "원레그"}]}, {"exercise": "머신 핵스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "40", "reps": "10", "note": ""}, {"weight": "50", "reps": "8", "note": ""}, {"weight": "50", "reps": "9", "note": ""}]}, {"exercise": "불스스", "category": "직접 입력", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "12", "reps": "10", "note": ""}, {"weight": "20", "reps": "10", "note": ""}]}, {"exercise": "사이드 크런치", "category": "하체", "sets": [{"weight": "0", "reps": "20", "note": ""}, {"weight": "0", "reps": "15", "note": ""}]}, {"exercise": "크런치", "category": "하체", "sets": [{"weight": "25", "reps": "12", "note": ""}, {"weight": "45", "reps": "12", "note": ""}, {"weight": "50", "reps": "11", "note": ""}]}, {"exercise": "행잉 레그 레이즈", "category": "하체", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "0", "reps": "10", "note": ""}]}, {"exercise": "힙 어브덕션", "category": "하체", "sets": [{"weight": "37.5", "reps": "12", "note": ""}, {"weight": "37.5", "reps": "12", "note": ""}]}]},
+  {"date": "2026-10-09", "completedAt": "2026-10-09T06:34:48.281Z", "exercises": [{"exercise": "데드리프트", "category": "하체", "sets": [{"weight": "80", "reps": "6", "note": ""}, {"weight": "80", "reps": "6", "note": ""}, {"weight": "100", "reps": "5", "note": ""}]}, {"exercise": "머신 레그 프레스", "category": "하체", "sets": [{"weight": "60", "reps": "10", "note": ""}, {"weight": "60", "reps": "10", "note": ""}]}, {"exercise": "인클라인 덤벨 컬", "category": "직접 입력", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "10", "reps": "15", "note": ""}]}, {"exercise": "케이블 로프 삼두", "category": "직접 입력", "sets": [{"weight": "35", "reps": "12", "note": ""}, {"weight": "35", "reps": "12", "note": ""}]}, {"exercise": "케이블 바이셉 컬", "category": "이두/전완", "sets": [{"weight": "15", "reps": "8", "note": ""}]}, {"exercise": "케이블 이지바 삼두", "category": "직접 입력", "sets": [{"weight": "40", "reps": "8", "note": ""}, {"weight": "40", "reps": "8", "note": ""}]}, {"exercise": "힙 쓰러스트", "category": "하체", "sets": [{"weight": "20", "reps": "8", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "20", "reps": "8", "note": ""}]}]},
+  {"date": "2026-11-30", "completedAt": "2026-11-30T12:19:59.341Z", "exercises": [{"exercise": "데드리프트", "category": "하체", "sets": [{"weight": "80", "reps": "5", "note": ""}, {"weight": "100", "reps": "3", "note": ""}, {"weight": "80", "reps": "5", "note": ""}, {"weight": "80", "reps": "5", "note": ""}]}, {"exercise": "레그 익스텐션", "category": "하체", "sets": [{"weight": "40", "reps": "23", "note": ""}]}, {"exercise": "불가리안 스플릿 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "8", "reps": "10", "note": ""}, {"weight": "10", "reps": "10", "note": ""}]}, {"exercise": "브이 스쿼트", "category": "하체", "sets": [{"weight": "40", "reps": "8", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "40", "reps": "7", "note": ""}]}, {"exercise": "스미스 머신 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "10", "note": "*검정색"}, {"weight": "10", "reps": "8", "note": ""}, {"weight": "30", "reps": "8", "note": ""}, {"weight": "35", "reps": "5", "note": ""}, {"weight": "40", "reps": "5", "note": ""}, {"weight": "45", "reps": "2", "note": ""}]}, {"exercise": "힙 어브덕션", "category": "하체", "sets": [{"weight": "37.5", "reps": "15", "note": ""}, {"weight": "37.5", "reps": "12", "note": ""}]}]},
+  {"date": "2026-10-21", "completedAt": "2026-10-21T09:15:49.148Z", "exercises": [{"exercise": "디클라인 체스트 프레스 머신", "category": "가슴", "sets": [{"weight": "40", "reps": "10", "note": ""}, {"weight": "50", "reps": "10", "note": ""}, {"weight": "70", "reps": "6", "note": ""}]}, {"exercise": "로우 로우", "category": "등", "sets": [{"weight": "10", "reps": "10", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "17.5", "reps": "11", "note": ""}]}, {"exercise": "바벨 벤치프레스", "category": "직접 입력", "sets": [{"weight": "0", "reps": "10", "note": "* 벤치 연습임"}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "10", "reps": "8", "note": ""}, {"weight": "10", "reps": "8", "note": ""}]}, {"exercise": "시티드 로우 (넓은 그립)", "category": "등", "sets": [{"weight": "45", "reps": "10", "note": ""}, {"weight": "40", "reps": "12", "note": ""}]}, {"exercise": "인클라인 바벨 벤치 프레스", "category": "가슴", "sets": [{"weight": "10", "reps": "10", "note": ""}, {"weight": "20", "reps": "8", "note": ""}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "40", "reps": "6", "note": ""}, {"weight": "50", "reps": "10", "note": ""}, {"weight": "55", "reps": "5", "note": "켈소 슈러그 3회"}, {"weight": "40", "reps": "10", "note": ""}]}, {"exercise": "토처 시티드로우", "category": "등", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "30", "reps": "9", "note": ""}, {"weight": "35", "reps": "7", "note": ""}, {"weight": "25", "reps": "10", "note": ""}]}]},
+  {"date": "2026-11-04", "completedAt": "2026-11-04T13:05:07.666Z", "exercises": [{"exercise": "디클라인 체스트 프레스 머신", "category": "가슴", "sets": [{"weight": "40", "reps": "8", "note": ""}, {"weight": "60", "reps": "8", "note": ""}, {"weight": "70", "reps": "10", "note": ""}, {"weight": "50", "reps": "11", "note": ""}]}, {"exercise": "디클라인 풀오버", "category": "가슴", "sets": [{"weight": "12", "reps": "12", "note": ""}, {"weight": "16", "reps": "12", "note": ""}, {"weight": "16", "reps": "12", "note": ""}]}, {"exercise": "랫 풀다운 와이드 그립", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "10", "note": ""}]}, {"exercise": "로우 로우", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "10", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "25", "reps": "6", "note": ""}]}, {"exercise": "스미스 머신 바벨 로우", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "15", "reps": "12", "note": ""}, {"weight": "22.2", "reps": "8", "note": ""}, {"weight": "15", "reps": "12", "note": ""}]}, {"exercise": "윗가슴 케이블 플라이", "category": "가슴", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": ""}]}, {"exercise": "인클라인 스미스 머신 벤치 프레스", "category": "가슴", "sets": [{"weight": "5", "reps": "8", "note": ""}, {"weight": "10", "reps": "8", "note": ""}, {"weight": "15", "reps": "5", "note": ""}, {"weight": "20", "reps": "5", "note": ""}, {"weight": "15", "reps": "7", "note": ""}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "40", "reps": "7", "note": ""}, {"weight": "55", "reps": "7", "note": ""}, {"weight": "50", "reps": "8", "note": ""}, {"weight": "35", "reps": "8", "note": ""}]}]},
+  {"date": "2026-10-17", "completedAt": "2026-10-17T10:16:48.166Z", "exercises": [{"exercise": "디클라인 풀오버", "category": "가슴", "sets": [{"weight": "12", "reps": "20", "note": ""}, {"weight": "16", "reps": "12", "note": ""}, {"weight": "16", "reps": "12", "note": ""}]}, {"exercise": "딥스", "category": "가슴", "sets": [{"weight": "30", "reps": "12", "note": "* 어시스트로 진행"}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "25", "reps": "8", "note": ""}, {"weight": "25", "reps": "7", "note": ""}]}, {"exercise": "로우 로우", "category": "등", "sets": [{"weight": "15", "reps": "12", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "15", "reps": "12", "note": ""}]}, {"exercise": "스미스 머신 바벨 로우", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": "* 맨몸 진행"}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "22.5", "reps": "10", "note": ""}]}, {"exercise": "인클라인 덤벨 체스트 프레스", "category": "가슴", "sets": [{"weight": "12", "reps": "10", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "24", "reps": "8", "note": ""}, {"weight": "26", "reps": "8", "note": "본세트"}, {"weight": "18", "reps": "12", "note": ""}]}, {"exercise": "체스트 서포티드 덤벨 로우", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": "연습"}, {"weight": "10", "reps": "12", "note": ""}]}, {"exercise": "케이블 체스트 플라이", "category": "가슴", "sets": [{"weight": "20", "reps": "20", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "12", "note": ""}]}, {"exercise": "토처 시티드로우", "category": "등", "sets": [{"weight": "97", "reps": "12", "note": "*시티드로우 일자그립으로 롱풀"}, {"weight": "97", "reps": "12", "note": ""}, {"weight": "20", "reps": "10", "note": "하부 스미스 바벨로우로 대체"}, {"weight": "20", "reps": "10", "note": ""}]}]},
+  {"date": "2026-10-23", "completedAt": "2026-10-25T08:38:09.746Z", "exercises": [{"exercise": "디클라인 풀오버", "category": "가슴", "sets": [{"weight": "12", "reps": "10", "note": ""}, {"weight": "16", "reps": "10", "note": ""}, {"weight": "0", "reps": "10", "note": "플라이로 몸풀기"}]}, {"exercise": "로우 로우", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "25", "reps": "11", "note": ".5 회"}, {"weight": "17.5", "reps": "10", "note": ""}]}, {"exercise": "머신 체스트 프레스", "category": "가슴", "sets": [{"weight": "40", "reps": "10", "note": "디클라인 각도로 진행"}, {"weight": "60", "reps": "8", "note": ""}, {"weight": "35", "reps": "10", "note": ""}]}, {"exercise": "바벨 로우", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "15", "reps": "15", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "22.5", "reps": "8", "note": ""}]}, {"exercise": "바벨 슈러그", "category": "등", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "15", "note": ""}]}, {"exercise": "인클라인 스미스 머신 벤치 프레스", "category": "가슴", "sets": [{"weight": "10", "reps": "6", "note": ""}, {"weight": "15", "reps": "6", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "12.5", "reps": "6", "note": "각도 업"}, {"weight": "10", "reps": "6", "note": "7.5 6회"}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "55", "reps": "7", "note": ".5회"}, {"weight": "45", "reps": "9", "note": ""}, {"weight": "35", "reps": "10", "note": "켈소 2"}]}, {"exercise": "케이블 체스트 플라이", "category": "가슴", "sets": [{"weight": "20", "reps": "15", "note": ""}, {"weight": "20", "reps": "18", "note": ""}, {"weight": "20", "reps": "20", "note": ""}]}]},
+  {"date": "2026-10-27", "completedAt": "2026-10-27T10:21:03.526Z", "exercises": [{"exercise": "라잉 바벨 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "5", "reps": "10", "note": ""}, {"weight": "7.5", "reps": "8", "note": ""}, {"weight": "7.5", "reps": "7", "note": "자세연습하기 중량 낮추고"}]}, {"exercise": "레그 익스텐션", "category": "하체", "sets": [{"weight": "50", "reps": "12", "note": ""}, {"weight": "55", "reps": "10", "note": ""}, {"weight": "15", "reps": "10", "note": ""}]}, {"exercise": "레그 컬", "category": "하체", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "10", "reps": "10", "note": ""}]}, {"exercise": "바벨 바이셉 컬", "category": "이두/전완", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "2.5", "reps": "10", "note": ""}, {"weight": "2.5", "reps": "7", "note": ""}, {"weight": "0", "reps": "12", "note": ""}]}, {"exercise": "불가리안 스플릿 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "14", "reps": "10", "note": ""}, {"weight": "10", "reps": "10", "note": ""}]}, {"exercise": "브이 스쿼트", "category": "하체", "sets": [{"weight": "20", "reps": "8", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "60", "reps": "6", "note": ""}, {"weight": "40", "reps": "12", "note": ""}]}, {"exercise": "스티프 데드리프트", "category": "하체", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "40", "reps": "3", "note": ""}, {"weight": "40", "reps": "3", "note": ""}, {"weight": "10", "reps": "10", "note": ""}]}, {"exercise": "어브덕션", "category": "하체", "sets": [{"weight": "37.5", "reps": "15", "note": ""}, {"weight": "45", "reps": "12", "note": ""}]}, {"exercise": "케이블 오버헤드 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "30", "reps": "12", "note": ""}, {"weight": "30", "reps": "10", "note": ""}, {"weight": "10", "reps": "12", "note": "원암, 팔꿈치 안쪽 아픈이유 찾기"}]}, {"exercise": "케이블 해머 바이셉 컬", "category": "직접 입력", "sets": [{"weight": "35", "reps": "12", "note": ""}, {"weight": "40", "reps": "10", "note": ""}, {"weight": "40", "reps": "9", "note": ""}]}, {"exercise": "힙 쓰러스트", "category": "하체", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "30", "reps": "10", "note": ""}, {"weight": "20", "reps": "10", "note": ""}]}]},
+  {"date": "2026-12-02", "completedAt": "2026-12-02T09:19:24.195Z", "exercises": [{"exercise": "라잉 바벨 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "15", "reps": "13", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "10", "note": ""}]}, {"exercise": "케이블 트라이셉 푸시다운", "category": "삼두근", "sets": [{"weight": "30", "reps": "8", "note": ""}, {"weight": "25", "reps": "8", "note": ""}]}]},
+  {"date": "2026-10-19", "completedAt": "2026-10-19T02:44:20.780Z", "exercises": [{"exercise": "랫 풀다운 뉴트럴 그립", "category": "등", "sets": [{"weight": "40", "reps": "10", "note": ""}, {"weight": "35", "reps": "10", "note": ""}, {"weight": "30", "reps": "12", "note": ""}]}, {"exercise": "리버스 펙덱 플라이", "category": "어깨", "sets": [{"weight": "45", "reps": "12", "note": ""}, {"weight": "52.5", "reps": "8", "note": ""}, {"weight": "37.5", "reps": "20", "note": ""}]}, {"exercise": "스미스 머신 숄더 프레스", "category": "어깨", "sets": [{"weight": "15", "reps": "8", "note": ""}, {"weight": "20", "reps": "5", "note": ""}, {"weight": "12.5", "reps": "30", "note": "7.5 20회"}]}, {"exercise": "시티드 로우", "category": "등", "sets": [{"weight": "40", "reps": "12", "note": ""}, {"weight": "50", "reps": "10", "note": ""}, {"weight": "55", "reps": "8", "note": ""}]}, {"exercise": "암 풀다운", "category": "등", "sets": [{"weight": "25", "reps": "15", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}]}, {"exercise": "케이블 레터럴 레이즈", "category": "어깨", "sets": [{"weight": "5", "reps": "20", "note": ""}, {"weight": "5", "reps": "20", "note": ""}, {"weight": "5", "reps": "15", "note": ""}, {"weight": "5", "reps": "15", "note": ""}]}, {"exercise": "케이블 리버스 플라이", "category": "어깨", "sets": [{"weight": "5", "reps": "30", "note": ""}]}, {"exercise": "케이블 프론트 레이즈", "category": "어깨", "sets": [{"weight": "20", "reps": "20", "note": ""}]}, {"exercise": "풀업 오버 그립", "category": "등", "sets": [{"weight": "20", "reps": "10", "note": "* 어시스트"}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "25", "reps": "10", "note": ""}]}, {"exercise": "하이 로우", "category": "등", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "30", "reps": "6", "note": ""}, {"weight": "25", "reps": "7", "note": ""}, {"weight": "20", "reps": "9", "note": ""}]}]},
+  {"date": "2026-10-09", "completedAt": "2026-10-09T05:30:44.820Z", "exercises": [{"exercise": "레그 익스텐션", "category": "하체", "sets": [{"weight": "40", "reps": "12", "note": ""}, {"weight": "40", "reps": "12", "note": ""}]}, {"exercise": "레그 컬", "category": "하체", "sets": [{"weight": "40", "reps": "12", "note": ""}, {"weight": "40", "reps": "12", "note": ""}]}, {"exercise": "머신 핵스쿼트", "category": "하체", "sets": [{"weight": "20", "reps": "8", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "50", "reps": "8", "note": ""}, {"weight": "60", "reps": "5", "note": "top, rpe 2"}, {"weight": "30", "reps": "7", "note": ""}]}, {"exercise": "불스스", "category": "직접 입력", "sets": [{"weight": "6", "reps": "8", "note": ""}, {"weight": "6", "reps": "8", "note": ""}, {"weight": "0", "reps": "8", "note": ""}]}]},
+  {"date": "2026-10-13", "completedAt": "2026-10-13T08:56:53.481Z", "exercises": [{"exercise": "레그 익스텐션", "category": "하체", "sets": [{"weight": "50", "reps": "10", "note": ""}, {"weight": "40", "reps": "15", "note": ""}, {"weight": "15", "reps": "15", "note": "원레그"}]}, {"exercise": "레그 컬", "category": "하체", "sets": [{"weight": "30", "reps": "15", "note": ""}, {"weight": "40", "reps": "12", "note": ""}, {"weight": "45", "reps": "10", "note": ""}, {"weight": "35", "reps": "12", "note": ""}]}, {"exercise": "머신 레그 프레스", "category": "하체", "sets": [{"weight": "40", "reps": "8", "note": ""}, {"weight": "60", "reps": "10", "note": ""}, {"weight": "60", "reps": "10", "note": ""}, {"weight": "60", "reps": "10", "note": ""}]}, {"exercise": "머신 핵스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "8", "note": ""}, {"weight": "20", "reps": "5", "note": "웜업"}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "60", "reps": "7", "note": "rir 1"}, {"weight": "60", "reps": "7", "note": "rir 1"}, {"weight": "50", "reps": "8", "note": "백오프"}, {"weight": "45", "reps": "5", "note": ""}]}, {"exercise": "불가리안 스플릿 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "0", "reps": "10", "note": ""}, {"weight": "6", "reps": "12", "note": ""}, {"weight": "8", "reps": "10", "note": ""}]}, {"exercise": "어브덕션", "category": "하체", "sets": [{"weight": "37.5", "reps": "15", "note": "힙/그냥 어브덕션 동시 진행"}]}, {"exercise": "인클라인 덤벨 프리쳐컬", "category": "직접 입력", "sets": [{"weight": "8", "reps": "15", "note": ""}, {"weight": "10", "reps": "12", "note": "8부터 보조"}, {"weight": "10", "reps": "12", "note": ""}]}, {"exercise": "케이블 베이지안 컬", "category": "직접 입력", "sets": [{"weight": "15", "reps": "10", "note": ""}, {"weight": "15", "reps": "8", "note": ""}, {"weight": "15", "reps": "7", "note": ""}]}, {"exercise": "케이블 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "35", "reps": "12", "note": ""}, {"weight": "35", "reps": "12", "note": ""}, {"weight": "35", "reps": "12", "note": ""}]}, {"exercise": "케이블 트라이셉 푸시다운", "category": "삼두근", "sets": [{"weight": "40", "reps": "9", "note": ""}, {"weight": "45", "reps": "7", "note": ""}, {"weight": "40", "reps": "7", "note": ""}]}]},
+  {"date": "2026-10-23", "completedAt": "2026-10-23T06:07:16.233Z", "exercises": [{"exercise": "레그 익스텐션", "category": "하체", "sets": [{"weight": "50", "reps": "12", "note": ""}, {"weight": "55", "reps": "10", "note": ""}, {"weight": "20", "reps": "15", "note": "원레그"}]}, {"exercise": "레그 컬", "category": "하체", "sets": [{"weight": "25", "reps": "12", "note": "* 햄스트링 자세잡기"}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "10", "reps": "10", "note": ""}]}, {"exercise": "머신 핵스쿼트", "category": "하체", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "60", "reps": "4", "note": "* 무릎통증으로 종료"}, {"weight": "40", "reps": "5", "note": ""}, {"weight": "30", "reps": "12", "note": ""}]}, {"exercise": "불가리안 스플릿 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "8", "reps": "10", "note": ""}, {"weight": "10", "reps": "10", "note": ""}, {"weight": "14", "reps": "10", "note": ""}]}, {"exercise": "어브덕션", "category": "하체", "sets": [{"weight": "37.5", "reps": "15", "note": ""}, {"weight": "37.5", "reps": "12", "note": ""}]}, {"exercise": "인클라인 덤벨 컬", "category": "이두/전완", "sets": [{"weight": "8", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "10", "note": ""}, {"weight": "10", "reps": "12", "note": ""}]}, {"exercise": "케이블 바이셉 컬", "category": "이두/전완", "sets": [{"weight": "20", "reps": "4", "note": "25-4회"}, {"weight": "15", "reps": "10", "note": ""}, {"weight": "15", "reps": "7", "note": "10으로 4개"}]}, {"exercise": "케이블 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "30", "reps": "10", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}]}, {"exercise": "케이블 트라이셉 푸시다운", "category": "삼두근", "sets": [{"weight": "25", "reps": "10", "note": ""}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "30", "reps": "10", "note": ""}]}, {"exercise": "토처 핵프레스", "category": "직접 입력", "sets": [{"weight": "40", "reps": "10", "note": "원레그"}, {"weight": "30", "reps": "10", "note": ""}, {"weight": "30", "reps": "10", "note": ""}, {"weight": "30", "reps": "10", "note": ""}]}]},
+  {"date": "2026-11-01", "completedAt": "2026-11-01T08:45:20.980Z", "exercises": [{"exercise": "레그 익스텐션", "category": "하체", "sets": [{"weight": "40", "reps": "15", "note": ""}, {"weight": "15", "reps": "15", "note": ""}, {"weight": "15", "reps": "15", "note": ""}]}, {"exercise": "레그 컬", "category": "하체", "sets": [{"weight": "20", "reps": "15", "note": ""}, {"weight": "10", "reps": "10", "note": ""}, {"weight": "10", "reps": "10", "note": ""}]}, {"exercise": "머신 레그 프레스", "category": "하체", "sets": [{"weight": "40", "reps": "15", "note": ""}, {"weight": "60", "reps": "15", "note": ""}, {"weight": "60", "reps": "15", "note": ""}, {"weight": "70", "reps": "8", "note": ""}]}, {"exercise": "불가리안 스플릿 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "15", "note": ""}, {"weight": "0", "reps": "15", "note": ""}, {"weight": "0", "reps": "15", "note": ""}]}, {"exercise": "스미스 머신 스쿼트", "category": "하체", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "15", "reps": "14", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "5", "note": "10으로 8회"}]}, {"exercise": "어브덕션", "category": "하체", "sets": [{"weight": "37.5", "reps": "15", "note": ""}, {"weight": "37.5", "reps": "15", "note": ""}]}, {"exercise": "인클라인 덤벨 컬", "category": "이두/전완", "sets": [{"weight": "8", "reps": "10", "note": ""}, {"weight": "10", "reps": "8", "note": ""}, {"weight": "10", "reps": "6", "note": ""}]}, {"exercise": "케이블 바이셉 컬", "category": "이두/전완", "sets": [{"weight": "15", "reps": "10", "note": ""}, {"weight": "20", "reps": "6", "note": ""}, {"weight": "15", "reps": "8", "note": ""}]}, {"exercise": "케이블 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "30", "reps": "10", "note": ""}, {"weight": "30", "reps": "10", "note": ""}, {"weight": "10", "reps": "8", "note": ""}]}]},
+  {"date": "2026-11-10", "completedAt": "2026-11-10T09:08:51.923Z", "exercises": [{"exercise": "레그 컬", "category": "하체", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": ""}]}, {"exercise": "머신 핵스쿼트", "category": "하체", "sets": [{"weight": "20", "reps": "8", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "60", "reps": "5", "note": ""}, {"weight": "65", "reps": "5", "note": ""}, {"weight": "70", "reps": "4", "note": ""}, {"weight": "40", "reps": "6", "note": ""}]}, {"exercise": "불가리안 스플릿 스쿼트", "category": "하체", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "0", "reps": "10", "note": ""}, {"weight": "6", "reps": "10", "note": ""}]}, {"exercise": "어브덕션", "category": "하체", "sets": [{"weight": "37.5", "reps": "12", "note": ""}, {"weight": "45", "reps": "12", "note": ""}]}, {"exercise": "인클라인 덤벨 컬", "category": "이두/전완", "sets": [{"weight": "8", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "10", "note": ""}]}, {"exercise": "케이블 바이셉 컬", "category": "이두/전완", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "15", "reps": "10", "note": ""}, {"weight": "15", "reps": "10", "note": ""}]}, {"exercise": "케이블 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "25", "reps": "12", "note": ""}, {"weight": "30", "reps": "12", "note": ""}, {"weight": "30", "reps": "10", "note": ""}]}, {"exercise": "케이블 트라이셉 푸시다운", "category": "삼두근", "sets": [{"weight": "40", "reps": "8", "note": ""}, {"weight": "45", "reps": "8", "note": ""}, {"weight": "40", "reps": "8", "note": ""}]}, {"exercise": "토처 핵프레스", "category": "직접 입력", "sets": [{"weight": "0", "reps": "12", "note": ""}, {"weight": "0", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": ""}, {"weight": "10", "reps": "12", "note": ""}]}]},
+  {"date": "2026-10-08", "completedAt": "2026-10-08T08:56:27.120Z", "exercises": [{"exercise": "로우 로우", "category": "등", "sets": [{"weight": "25", "reps": "6", "note": ""}]}, {"exercise": "토로우", "category": "직접 입력", "sets": [{"weight": "25", "reps": "8", "note": ""}]}, {"exercise": "티바 로우", "category": "등", "sets": [{"weight": "50", "reps": "6", "note": ""}]}, {"exercise": "펜들레이 로우", "category": "직접 입력", "sets": [{"weight": "15", "reps": "8", "note": ""}]}]},
+  {"date": "2026-10-12", "completedAt": "2026-10-12T09:31:59.968Z", "exercises": [{"exercise": "로우 로우", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": "웜업"}, {"weight": "20", "reps": "8", "note": "rir 4"}, {"weight": "25", "reps": "8", "note": "본세트 rir 2"}, {"weight": "25", "reps": "8", "note": "본셋 rir 1"}]}, {"exercise": "인클라인 사레레", "category": "직접 입력", "sets": [{"weight": "3", "reps": "20", "note": ""}, {"weight": "3", "reps": "20", "note": ""}]}, {"exercise": "인클라인 스미스 머신 벤치 프레스", "category": "가슴", "sets": [{"weight": "10", "reps": "7", "note": "웜업"}, {"weight": "15", "reps": "6", "note": "웜업"}, {"weight": "20", "reps": "6", "note": "본셋 rir 1"}, {"weight": "20", "reps": "5", "note": "rir 1"}, {"weight": "17.5", "reps": "5", "note": "백오프 rir 0"}]}, {"exercise": "인클라인 체스트 플라이 머신", "category": "가슴", "sets": [{"weight": "5", "reps": "16", "note": ""}, {"weight": "5", "reps": "12", "note": ""}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "20", "reps": "10", "note": "웜업"}, {"weight": "40", "reps": "5", "note": "rir 8"}, {"weight": "50", "reps": "8", "note": "본셋rir 1"}, {"weight": "50", "reps": "8", "note": "본셋 rir 1 + 켈소 슈로그 4회"}, {"weight": "35", "reps": "12", "note": "백오프 rir 1 + 켈소 슈로그 3개 "}]}, {"exercise": "케이블 체스트 플라이", "category": "가슴", "sets": [{"weight": "15", "reps": "15", "note": ""}, {"weight": "15", "reps": "15", "note": ""}, {"weight": "15", "reps": "15", "note": ""}]}, {"exercise": "토처 시티드로우", "category": "등", "sets": [{"weight": "20", "reps": "12", "note": "웜업"}, {"weight": "30", "reps": "10", "note": "본셋 rir 2"}, {"weight": "35", "reps": "9", "note": "본셋 rir 1 "}, {"weight": "25", "reps": "12", "note": "백오프 rir 2"}]}, {"exercise": "파나타 서클 로우", "category": "가슴", "sets": [{"weight": "40", "reps": "10", "note": ""}, {"weight": "50", "reps": "8", "note": "본셋 rir 2"}, {"weight": "50", "reps": "8", "note": "rir 2"}]}]},
+  {"date": "2026-10-30", "completedAt": "2026-10-30T03:39:00.834Z", "exercises": [{"exercise": "로우 로우", "category": "등", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "15", "reps": "15", "note": ""}, {"weight": "17.5", "reps": "15", "note": ""}, {"weight": "15", "reps": "15", "note": ""}]}, {"exercise": "벤치 프레스", "category": "가슴", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "15", "reps": "10", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "12.5", "reps": "10", "note": ""}]}, {"exercise": "와이드 랫 풀다운 머신", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "20", "reps": "15", "note": ""}, {"weight": "25", "reps": "15", "note": ""}]}, {"exercise": "인클라인 벤치 프레스 머신", "category": "직접 입력", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "20", "reps": "12", "note": ""}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "20", "reps": "15", "note": ""}, {"weight": "30", "reps": "15", "note": ""}, {"weight": "35", "reps": "15", "note": ""}, {"weight": "25", "reps": "15", "note": ""}]}, {"exercise": "케이블 체스트 플라이", "category": "가슴", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "15", "reps": "20", "note": ""}, {"weight": "15", "reps": "20", "note": ""}, {"weight": "15", "reps": "25", "note": ""}]}]},
+  {"date": "2026-11-08", "completedAt": "2026-11-08T11:38:36.211Z", "exercises": [{"exercise": "로우 로우", "category": "등", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "20", "reps": "8", "note": ""}]}, {"exercise": "벤치 프레스", "category": "가슴", "sets": [{"weight": "10", "reps": "8", "note": ""}, {"weight": "15", "reps": "5", "note": ""}, {"weight": "20", "reps": "5", "note": ""}, {"weight": "30", "reps": "3", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "25", "reps": "5", "note": ""}, {"weight": "10", "reps": "6", "note": ""}]}, {"exercise": "인클라인 체스트 플라이 머신", "category": "가슴", "sets": [{"weight": "5", "reps": "12", "note": ""}, {"weight": "7.5", "reps": "12", "note": ""}, {"weight": "0", "reps": "15", "note": ""}]}, {"exercise": "인클라인 프레스 머신", "category": "가슴", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "30", "reps": "8", "note": ""}, {"weight": "32.5", "reps": "8", "note": ""}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "30", "reps": "8", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "50", "reps": "8", "note": ""}, {"weight": "50", "reps": "8", "note": ""}, {"weight": "35", "reps": "10", "note": ""}]}, {"exercise": "케이블 체스트 플라이", "category": "가슴", "sets": [{"weight": "10", "reps": "10", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "15", "reps": "10", "note": ""}]}, {"exercise": "토처 시티드로우", "category": "등", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "30", "reps": "8", "note": ""}, {"weight": "35", "reps": "8", "note": ""}, {"weight": "37.5", "reps": "5", "note": "드랍셋"}]}]},
+  {"date": "2026-11-11", "completedAt": "2026-11-11T09:14:18.653Z", "exercises": [{"exercise": "로우 로우", "category": "등", "sets": [{"weight": "15", "reps": "15", "note": ""}, {"weight": "12.5", "reps": "13", "note": ""}, {"weight": "10", "reps": "15", "note": ""}]}, {"exercise": "바벨 티바로우", "category": "등", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "20", "reps": "15", "note": ""}, {"weight": "30", "reps": "15", "note": ""}, {"weight": "40", "reps": "13", "note": ""}, {"weight": "50", "reps": "12", "note": ""}, {"weight": "55", "reps": "8", "note": "드랍 11개"}]}, {"exercise": "벤치 프레스", "category": "가슴", "sets": [{"weight": "10", "reps": "10", "note": ""}, {"weight": "15", "reps": "10", "note": ""}, {"weight": "15", "reps": "8", "note": ""}, {"weight": "10", "reps": "8", "note": ""}]}, {"exercise": "윗가슴 케이블 플라이", "category": "가슴", "sets": [{"weight": "5", "reps": "12", "note": ""}, {"weight": "7.5", "reps": "12", "note": ""}, {"weight": "0", "reps": "15", "note": ""}]}, {"exercise": "인클라인 프레스 머신", "category": "가슴", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "20", "reps": "10", "note": ""}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "20", "reps": "15", "note": ""}, {"weight": "40", "reps": "10", "note": ""}, {"weight": "30", "reps": "15", "note": ""}, {"weight": "30", "reps": "15", "note": ""}]}, {"exercise": "케이블 체스트 플라이", "category": "가슴", "sets": [{"weight": "15", "reps": "15", "note": ""}, {"weight": "20", "reps": "15", "note": ""}, {"weight": "25", "reps": "13", "note": ""}]}]},
+  {"date": "2026-12-03", "completedAt": "2026-12-03T02:45:15.858Z", "exercises": [{"exercise": "로우 로우", "category": "등", "sets": [{"weight": "15", "reps": "10", "note": ""}, {"weight": "12.5", "reps": "13", "note": ""}, {"weight": "12.5", "reps": "12", "note": ""}]}, {"exercise": "암 풀다운", "category": "등", "sets": [{"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "25", "reps": "9", "note": ""}]}, {"exercise": "천국의 계단", "category": "직접 입력", "sets": [{"weight": "4", "reps": "10", "note": "lv4 10분"}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "20", "reps": "10", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "57.5", "reps": "6", "note": ""}, {"weight": "50", "reps": "8", "note": ""}, {"weight": "35", "reps": "17", "note": "30 20 드랍"}]}, {"exercise": "케이블 베이지안 컬", "category": "직접 입력", "sets": [{"weight": "15", "reps": "10", "note": ""}, {"weight": "15", "reps": "8", "note": ""}]}, {"exercise": "투암 하이로우", "category": "등", "sets": [{"weight": "20", "reps": "11", "note": ""}, {"weight": "25", "reps": "10", "note": ""}, {"weight": "25", "reps": "9", "note": ""}]}]},
+  {"date": "2026-12-07", "completedAt": "2026-12-07T08:40:06.072Z", "exercises": [{"exercise": "롱풀", "category": "등", "sets": [{"weight": "77", "reps": "10", "note": ""}, {"weight": "77", "reps": "10", "note": ""}, {"weight": "77", "reps": "11", "note": ""}]}, {"exercise": "리버스 펙덱 플라이", "category": "어깨", "sets": [{"weight": "45", "reps": "12", "note": ""}, {"weight": "50", "reps": "9", "note": ""}, {"weight": "50", "reps": "19", "note": ""}]}, {"exercise": "언더그립 맥그립 랫풀다운", "category": "등", "sets": [{"weight": "25", "reps": "15", "note": ""}, {"weight": "30", "reps": "17", "note": ""}, {"weight": "40", "reps": "15", "note": ""}]}, {"exercise": "와이드 랫 풀다운 머신", "category": "등", "sets": [{"weight": "15", "reps": "13", "note": ""}, {"weight": "10", "reps": "15", "note": ""}, {"weight": "12.5", "reps": "12", "note": ""}]}, {"exercise": "케이블 베이지안 컬", "category": "직접 입력", "sets": [{"weight": "15", "reps": "10", "note": ""}, {"weight": "15", "reps": "8", "note": ""}, {"weight": "15", "reps": "7", "note": ""}]}, {"exercise": "풀업", "category": "직접 입력", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "0", "reps": "9", "note": ""}, {"weight": "0", "reps": "8", "note": ""}, {"weight": "0", "reps": "7", "note": ""}]}, {"exercise": "하이 로우", "category": "등", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "30", "reps": "8", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "35", "reps": "8", "note": ""}]}, {"exercise": "해머컬", "category": "이두/전완", "sets": [{"weight": "14", "reps": "7", "note": ""}, {"weight": "12", "reps": "6", "note": ""}, {"weight": "8", "reps": "10", "note": ""}]}, {"exercise": "후면 레이즈", "category": "등", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "14", "reps": "12", "note": ""}, {"weight": "16", "reps": "12", "note": ""}]}]},
+  {"date": "2026-10-11", "completedAt": "2026-10-11T09:05:14.917Z", "exercises": [{"exercise": "리버스 펙덱 플라이", "category": "어깨", "sets": [{"weight": "45", "reps": "15", "note": ""}]}, {"exercise": "맥그립 랫풀다운", "category": "직접 입력", "sets": [{"weight": "55", "reps": "10", "note": "와이드 그립"}, {"weight": "60", "reps": "8", "note": "와이드 그립"}, {"weight": "65", "reps": "7", "note": "와이드 그립"}, {"weight": "40", "reps": "8", "note": "뉴트럴 그립"}, {"weight": "30", "reps": "8", "note": ""}]}, {"exercise": "머신 숄더 프레스", "category": "어깨", "sets": [{"weight": "20", "reps": "10", "note": ""}, {"weight": "25", "reps": "7", "note": ""}, {"weight": "27.5", "reps": "4", "note": "드랍세트 20 3 17.5 4회"}]}, {"exercise": "사레레", "category": "직접 입력", "sets": [{"weight": "5", "reps": "20", "note": "케이블로 진행"}, {"weight": "5", "reps": "20", "note": ""}, {"weight": "5", "reps": "20", "note": ""}]}, {"exercise": "암 풀다운", "category": "등", "sets": [{"weight": "25", "reps": "15", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}]}, {"exercise": "원암 덤벨로우", "category": "직접 입력", "sets": [{"weight": "14", "reps": "12", "note": ""}, {"weight": "20", "reps": "15", "note": ""}, {"weight": "26", "reps": "12", "note": ""}, {"weight": "28", "reps": "12", "note": ""}, {"weight": "20", "reps": "15", "note": ""}]}, {"exercise": "케이블 리버스 플라이", "category": "어깨", "sets": [{"weight": "5", "reps": "20", "note": ""}, {"weight": "5", "reps": "20", "note": ""}]}, {"exercise": "케이블 프론트 레이즈", "category": "어깨", "sets": [{"weight": "15", "reps": "50", "note": ""}]}, {"exercise": "풀업", "category": "직접 입력", "sets": [{"weight": "0", "reps": "7", "note": "맨몸"}, {"weight": "0", "reps": "5", "note": "맨몸"}, {"weight": "0", "reps": "12", "note": "풀업밴드 사용"}, {"weight": "0", "reps": "12", "note": "맨몸4 +풀업밴드"}]}]},
+  {"date": "2026-11-19", "completedAt": "2026-11-19T08:15:53.403Z", "exercises": [{"exercise": "리버스 펙덱 플라이", "category": "어깨", "sets": [{"weight": "45", "reps": "15", "note": ""}, {"weight": "37.5", "reps": "15", "note": ""}]}, {"exercise": "암 풀다운", "category": "등", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}, {"weight": "25", "reps": "12", "note": ""}]}, {"exercise": "체스트 서포티드 티바 로우", "category": "등", "sets": [{"weight": "20", "reps": "12", "note": ""}, {"weight": "30", "reps": "12", "note": ""}, {"weight": "30", "reps": "12", "note": ""}]}, {"exercise": "케이블 리버스 플라이", "category": "어깨", "sets": [{"weight": "5", "reps": "15", "note": ""}]}, {"exercise": "풀업", "category": "직접 입력", "sets": [{"weight": "15", "reps": "5", "note": "20 5개"}, {"weight": "25", "reps": "7", "note": "30/5개"}, {"weight": "35", "reps": "12", "note": ""}, {"weight": "35", "reps": "12", "note": ""}]}, {"exercise": "프리처컬", "category": "이두/전완", "sets": [{"weight": "8", "reps": "15", "note": ""}, {"weight": "8", "reps": "15", "note": ""}, {"weight": "8", "reps": "15", "note": ""}]}, {"exercise": "하이 로우", "category": "등", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "20", "reps": "12", "note": ""}, {"weight": "30", "reps": "12", "note": ""}, {"weight": "30", "reps": "12", "note": ""}]}, {"exercise": "해머컬", "category": "이두/전완", "sets": [{"weight": "10", "reps": "8", "note": ""}, {"weight": "14", "reps": "8", "note": ""}, {"weight": "14", "reps": "8", "note": ""}]}, {"exercise": "후면 레이즈", "category": "등", "sets": [{"weight": "8", "reps": "15", "note": ""}, {"weight": "8", "reps": "15", "note": ""}, {"weight": "12", "reps": "15", "note": ""}]}]},
+  {"date": "2026-11-29", "completedAt": "2026-11-29T11:25:13.314Z", "exercises": [{"exercise": "리버스 펙덱 플라이", "category": "어깨", "sets": [{"weight": "35", "reps": "15", "note": ""}, {"weight": "40", "reps": "15", "note": ""}, {"weight": "45", "reps": "13", "note": ""}]}, {"exercise": "스미스 머신 바벨 슈러그", "category": "등", "sets": [{"weight": "7.5", "reps": "10", "note": ""}, {"weight": "10", "reps": "10", "note": ""}]}, {"exercise": "시티드 로우", "category": "등", "sets": [{"weight": "50", "reps": "10", "note": ""}, {"weight": "55", "reps": "8", "note": ""}]}, {"exercise": "시티드 로우 (넓은 그립)", "category": "등", "sets": [{"weight": "35", "reps": "12", "note": ""}, {"weight": "35", "reps": "10", "note": ""}]}, {"exercise": "언더그립 풀오버", "category": "직접 입력", "sets": [{"weight": "30", "reps": "10", "note": ""}, {"weight": "40", "reps": "8", "note": ""}, {"weight": "45", "reps": "9", "note": ""}]}, {"exercise": "풀업", "category": "직접 입력", "sets": [{"weight": "15", "reps": "6", "note": "20 4"}, {"weight": "20", "reps": "7", "note": "25 3"}, {"weight": "25", "reps": "8", "note": "30 2"}, {"weight": "25", "reps": "10", "note": ""}]}, {"exercise": "프리처컬", "category": "이두/전완", "sets": [{"weight": "8", "reps": "10", "note": ""}, {"weight": "8", "reps": "8", "note": ""}]}, {"exercise": "하이 로우", "category": "등", "sets": [{"weight": "32.5", "reps": "10", "note": ""}, {"weight": "35", "reps": "7", "note": ""}, {"weight": "32.5", "reps": "7", "note": ""}]}, {"exercise": "해머컬", "category": "이두/전완", "sets": [{"weight": "8", "reps": "10", "note": ""}, {"weight": "14", "reps": "8", "note": ""}, {"weight": "14", "reps": "8", "note": ""}]}, {"exercise": "후면 레이즈", "category": "등", "sets": [{"weight": "10", "reps": "15", "note": ""}, {"weight": "12", "reps": "15", "note": ""}, {"weight": "14", "reps": "12", "note": ""}]}]},
+  {"date": "2026-11-27", "completedAt": "2026-11-27T12:03:14.568Z", "exercises": [{"exercise": "벤치 프레스", "category": "가슴", "sets": [{"weight": "0", "reps": "20", "note": ""}, {"weight": "10", "reps": "10", "note": ""}, {"weight": "20", "reps": "8", "note": ""}, {"weight": "30", "reps": "6", "note": ""}, {"weight": "30", "reps": "6", "note": ""}, {"weight": "20", "reps": "6", "note": "* 더 낮추기"}, {"weight": "0", "reps": "15", "note": "연습"}, {"weight": "5", "reps": "10", "note": ""}, {"weight": "10", "reps": "10", "note": ""}]}, {"exercise": "아틀란티스 숄더 프레스", "category": "직접 입력", "sets": [{"weight": "10", "reps": "12", "note": ""}, {"weight": "15", "reps": "7", "note": "10 5회"}, {"weight": "10", "reps": "7", "note": "5/5회"}]}, {"exercise": "인클라인 덤벨 체스트 프레스", "category": "가슴", "sets": [{"weight": "20", "reps": "8", "note": ""}, {"weight": "24", "reps": "8", "note": ""}, {"weight": "24", "reps": "7", "note": ""}, {"weight": "16", "reps": "12", "note": ""}]}, {"exercise": "인클라인 체스트 플라이 머신", "category": "가슴", "sets": [{"weight": "0", "reps": "10", "note": ""}, {"weight": "10", "reps": "10", "note": ""}, {"weight": "20", "reps": "7", "note": "10- 7"}]}, {"exercise": "케이블 레터럴 레이즈", "category": "어깨", "sets": [{"weight": "5", "reps": "20", "note": ""}, {"weight": "5", "reps": "20", "note": ""}, {"weight": "5", "reps": "20", "note": ""}]}, {"exercise": "케이블 오버헤드 트라이셉 익스텐션", "category": "삼두근", "sets": [{"weight": "30", "reps": "12", "note": ""}, {"weight": "35", "reps": "12", "note": ""}, {"weight": "35", "reps": "7", "note": "25 4"}]}, {"exercise": "케이블 트라이셉 푸시다운", "category": "삼두근", "sets": [{"weight": "30", "reps": "8", "note": ""}, {"weight": "25", "reps": "10", "note": ""}]}]},
+  {"date": "2026-10-08", "completedAt": "2026-10-08T09:34:55.777Z", "exercises": [{"exercise": "인클라인 덤벨 체스트 플라이", "category": "가슴", "sets": [{"weight": "15", "reps": "8", "note": ""}]}, {"exercise": "인클라인 스미스 머신 벤치 프레스", "category": "가슴", "sets": [{"weight": "20", "reps": "4", "note": ""}]}, {"exercise": "케이블 체스트 플라이", "category": "가슴", "sets": [{"weight": "20", "reps": "10", "note": ""}]}]},
+  {"date": "2026-10-07", "completedAt": "2026-10-07T12:53:07.839Z", "exercises": [{"exercise": "클로즈 그립 랫풋다운", "category": "직접 입력", "sets": [{"weight": "1", "reps": "4", "note": "..."}]}]}
 ];

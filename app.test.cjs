@@ -85,14 +85,14 @@ test('timer and routine selection continue to work',()=>{
 });
 
 
-test('all-time hints use independent maxima across every date and retain empty inputs',()=>{
+test('all-time hints use the reps at the heaviest weight across every date and retain empty inputs',()=>{
   const a=app();
   a.run(setup+"draft.exercises[0].sets[0].weight='100';draft.exercises[0].sets[0].reps='4';saveDay();");
   a.run(setup+"draft.exercises[0].sets[0].weight='40';draft.exercises[0].sets[0].reps='20';saveDay();date='2000-01-01';addNamedExercise('벤치 프레스');renderDay();");
   assert.equal(a.run('personalBest(draft.exercises[0]).weight'),100);
-  assert.equal(a.run('personalBest(draft.exercises[0]).reps'),20);
+  assert.equal(a.run('personalBest(draft.exercises[0]).reps'),4);
   assert.match(a.element('exerciseList').innerHTML,/placeholder="100" value=""/);
-  assert.match(a.element('exerciseList').innerHTML,/placeholder="20" value=""/);
+  assert.match(a.element('exerciseList').innerHTML,/placeholder="4" value=""/);
 });
 
 test('attached baseline survives empty storage and matches names across categories',()=>{
@@ -101,16 +101,16 @@ test('attached baseline survives empty storage and matches names across categori
   assert.equal(context.baseline.length,103);
   const a=app({},context.baseline);
   assert.equal(a.run("personalBest({exercise:'덤벨 로우',category:'직접 입력'}).weight"),32);
-  assert.equal(a.run("personalBest({exercise:'덤벨 로우',category:'직접 입력'}).reps"),15);
-  assert.equal(a.run("personalBest({exercise:'덤벨 레터럴 레이즈'}).reps"),30);
+  assert.equal(a.run("personalBest({exercise:'덤벨 로우',category:'직접 입력'}).reps"),10);
+  assert.equal(a.run("personalBest({exercise:'덤벨 레터럴 레이즈'}).reps"),20);
   assert.equal(a.run("personalBest({exercise:'딥스'}).weight"),2025);
 });
 
-test('new records can exceed baseline without lowering the other maximum',()=>{
+test('new records can exceed baseline with fewer reps',()=>{
   const a=app({},[{exercise:'벤치 프레스',category:'가슴',weight:80,reps:20}]);
   a.run(setup+"draft.exercises[0].sets[0].weight='100';saveDay();");
   assert.equal(a.run("personalBest({exercise:'벤치 프레스'}).weight"),100);
-  assert.equal(a.run("personalBest({exercise:'벤치 프레스'}).reps"),20);
+  assert.equal(a.run("personalBest({exercise:'벤치 프레스'}).reps"),8);
 });
 
 test('missing values do not become zero, but a recorded zero weight is retained',()=>{
@@ -154,12 +154,12 @@ test('checkpoint saves reordered positions without saving another exercise edits
   assert.equal(a.run('dirty'),true);
 });
 
-test('boundary and invalid moves leave order unchanged and controls disable at edges',()=>{
+test('boundary and invalid moves leave order unchanged and show a drag handle',()=>{
   const a=app();a.run(setup);
   for(const code of ['moveDraftExercise(0,-1)','moveDraftExercise(0,1)','moveDraftExercise(-1,1)','moveDraftExercise(0,0)']) assert.equal(a.run(code),false);
   assert.equal(a.run('draft.exercises[0].id'),'e1');
-  assert.match(a.run("orderButtons(0,1,'벤치 프레스','data-move-exercise')"),/data-move-exercise="-1"[^>]*disabled/);
-  assert.match(a.run("orderButtons(0,1,'벤치 프레스','data-move-exercise')"),/data-move-exercise="1"[^>]*disabled/);
+  a.run('renderDay()');
+  assert.match(a.element('exerciseList').innerHTML,/data-drag="0"/);
 });
 
 test('failed checkpoint after reorder preserves saved order and unsaved draft',()=>{
@@ -167,4 +167,51 @@ test('failed checkpoint after reorder preserves saved order and unsaved draft',(
   assert.equal(a.run('saveExercise(0)'),false);
   assert.equal(a.run('draft.exercises[0].exercise'),'레그 컬');
   assert.equal(reload(a).run('draft.exercises[0].exercise'),'벤치 프레스');
+});
+
+test('same weight takes best matching reps and excludes lighter sets',()=>{
+  const a=app({},[{exercise:'벤치 프레스',weight:40,reps:5}]);
+  a.run(setup+"saveDay();"+setup+"draft.exercises[0].sets[0].weight='20';draft.exercises[0].sets[0].reps='30';saveDay();");
+  assert.equal(a.run("personalBest({exercise:'벤치프레스'}).reps"),8);
+});
+test('routine title survives checkpoint and history groups only performed exercises',()=>{
+  const a=app();
+  a.run("loadRoutine({title:'가슴',exerciseItems:[{exercise:'벤치 프레스',category:'가슴'}]});draft.exercises[0].sets[0].reps='10';saveExercise(0)");
+  const b=reload(a);
+  b.run("addNamedExercise('레그 컬');saveDay();date='2024-01-01';"+setup+"saveDay();showView('byExercise')");
+  assert.match(b.element('historyList').innerHTML,/<strong>가슴<\/strong><small>/);
+  const html=b.element('byExerciseList').innerHTML;
+  assert.equal((html.match(/<details/g)||[]).length,1);
+  assert.match(html,/벤치 프레스.*2회 기록/s);
+  assert.doesNotMatch(html,/레그 컬/);
+  assert.match(html,/10회.*2024-01-01.*8회/s);
+});
+test('archive preserves actual pairs and avoids duplicate sessions',()=>{
+  const a=app();
+  a.run(fs.readFileSync('record-baseline.js','utf8'));
+  assert.equal(a.run('ARCHIVED_WORKOUTS.flatMap(w=>w.exercises).flatMap(e=>e.sets).length'),941);
+  assert.equal(a.run('data.workouts.push(ARCHIVED_WORKOUTS[0]);historyWorkouts().length'),38);
+  assert.equal(a.run('RECORD_BASELINE.every(b=>{const sets=ARCHIVED_WORKOUTS.flatMap(w=>w.exercises).filter(e=>same(e,b)).flatMap(e=>e.sets);return sets.some(s=>+s.weight===b.weight && +s.reps===b.reps)&&sets.every(s=>+s.weight<b.weight || (+s.weight===b.weight && +s.reps<=b.reps))})'),true);
+});
+
+test('pointer drag skips multiple rows and cancellation keeps the order',()=>{
+  const a=app();
+  a.run(`
+    globalThis.requestAnimationFrame=()=>1;
+    globalThis.cancelAnimationFrame=()=>{};
+    const list=$('exerciseList');
+    list.querySelectorAll=()=>[0,1,2].map(i=>({
+      classList:{add(){},remove(){}},getBoundingClientRect:()=>({top:i*60,height:60})
+    }));
+    list.querySelector=()=>({focus(){}});
+    const handle={dataset:{drag:'0'},setPointerCapture(){}};
+    const start={pointerId:1,isPrimary:true,button:0,target:{closest:()=>handle},preventDefault(){},clientY:30};
+    for(const name of ['A','B','C']) addNamedExercise(name);
+    list.onpointerdown(start);
+    list.onpointermove({pointerId:1,clientY:170});
+    list.onpointercancel({pointerId:1,type:'pointercancel'});
+  `);
+  assert.equal(a.run("draft.exercises.map(e=>e.exercise).join('')"),'ABC');
+  a.run("list.onpointerdown(start);list.onpointermove({pointerId:1,clientY:170});list.onpointerup({pointerId:1,type:'pointerup'})");
+  assert.equal(a.run("draft.exercises.map(e=>e.exercise).join('')"),'BCA');
 });
