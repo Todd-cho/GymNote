@@ -212,24 +212,26 @@ function cloudApp() {
       single(){return {data:server}}
     };
     window.supabase={createClient:()=>({auth:{onAuthStateChange(fn){authListener=fn}},from:()=>fakeTable})};
-    setTimeout=()=>1;
+    let scheduled;
+    setTimeout=(fn,delay)=>{scheduled={fn,delay};return 1};
     const clearTimeout=()=>{};
   `);
   a.run(fs.readFileSync('cloud.js','utf8'));
   a.run("authListener('SIGNED_IN',{user:{id:'user'}})");
+  a.sync=()=>a.run('scheduled.fn()');
   return a;
 }
 test('sync restores routines and workouts to a new device and protects concurrent changes',async()=>{
   const a=cloudApp(), b=cloudApp();
   a.run(setup+"data.routines=[{id:'r',title:'가슴',exerciseItems:[]}];saveDay()");
-  await a.element('syncNow').onclick();
+  await a.sync();
   assert.equal(a.run('server.notebook.workouts.length'),1);
   b.run('server='+a.run('JSON.stringify(server)'));
-  await b.element('syncNow').onclick();
+  await b.sync();
   assert.equal(b.run('data.routines[0].title'),'가슴');
   assert.equal(b.run('data.workouts.length'),1);
   b.run(setup+"saveDay();server.revision='another-device'");
-  await b.element('syncNow').onclick();
+  await b.sync();
   assert.equal(b.element('conflict').hidden,true);
   assert.equal(b.run('server.notebook.workouts.length'),2);
   assert.equal(b.run('data.workouts.length'),2);
@@ -237,7 +239,7 @@ test('sync restores routines and workouts to a new device and protects concurren
 test('only concurrent changes to the same routine need a choice, unrelated records survive',async()=>{
   const a=cloudApp();
   a.run("data.routines=[{id:'r',title:'local'}];"+setup+"saveDay();server={revision:'remote',notebook:{...copy(data),routines:[{id:'r',title:'remote'},{id:'other',title:'extra'}],workouts:[],logs:[]}}");
-  await a.element('syncNow').onclick();
+  await a.sync();
   assert.equal(a.element('conflict').hidden,false);
   await a.element('useServer').onclick();
   assert.equal(a.run('data.workouts.length'),1);
@@ -248,7 +250,7 @@ test('only concurrent changes to the same routine need a choice, unrelated recor
 test('failed backup prevents conflict resolution',async()=>{
   const a=cloudApp();
   a.run("data.routines=[{id:'r',title:'local'}];server={revision:'remote',notebook:{...copy(data),routines:[{id:'r',title:'other'}]}}");
-  await a.element('syncNow').onclick();
+  await a.sync();
   a.fail();
   await a.element('useServer').onclick();
   assert.equal(a.run('data.routines[0].title'),'local');
@@ -257,12 +259,23 @@ test('failed backup prevents conflict resolution',async()=>{
 test('a disconnected save stays local until retry, then uploads the latest checkpoint',async()=>{
   const a=cloudApp();
   a.run(setup+"saveExercise(0);fakeTable.maybeSingle=()=>({error:Error('offline')})");
-  await a.element('syncNow').onclick();
+  await a.sync();
   assert.equal(a.run('server'),null);
+  assert.equal(a.run('scheduled.delay'),2000);
+  assert.equal(a.element('syncAlert').hidden,true);
   assert.equal(reload(a).run('draft.exercises.length'),1);
   a.run("fakeTable.maybeSingle=()=>({data:null})");
-  await a.element('syncNow').onclick();
+  await a.sync();
   assert.equal(a.run('server.notebook.pendingByDate[date].exercises[0].sets[0].weight'),'40');
+});
+test('signed-in users see no login panel and expired sessions offer login again',async()=>{
+  const a=cloudApp();
+  await a.sync();
+  assert.equal(a.element('cloud').hidden,true);
+  assert.equal(a.element('conflict').hidden,true);
+  a.run("authListener('SIGNED_OUT',null)");
+  assert.equal(a.element('cloud').hidden,false);
+  assert.equal(a.element('connected').hidden,true);
 });
 
 test('delete just one exercise, preserving the routine, remaining sets and draft',()=>{
@@ -282,15 +295,15 @@ test('delete just one exercise, preserving the routine, remaining sets and draft
 test('deleting a same-day session recalculates paired hints and syncs the deletion',async()=>{
   const a=cloudApp();
   a.run(setup+'saveDay();'+setup+"draft.exercises[0].sets[0].weight='80';saveDay();");
-  await a.element('syncNow').onclick();
+  await a.sync();
   assert.equal(a.run('server.notebook.workouts.length'),2);
   a.run('deleteRecord(data.workouts[1].id)');
-  await a.element('syncNow').onclick();
+  await a.sync();
   assert.equal(a.run('server.notebook.workouts.length'),1);
   assert.equal(a.run('server.notebook.logs.length'),1);
   assert.equal(a.run("personalBest({exercise:'벤치 프레스'}).weight"),40);
   a.run("deleteRecord(data.workouts[0].id)");
-  await a.element('syncNow').onclick();
+  await a.sync();
   assert.equal(a.run('server.notebook.workouts.length'),0);
 });
 test('cancel and failed writes keep records intact; last exercise removes empty session',()=>{
@@ -319,9 +332,9 @@ test('catalog rename propagates to routines; removal survives restart without de
 test('independent edits, deletion and new routines merge across devices',async()=>{
   const a=cloudApp();
   a.run("data.routines=[{id:'a',title:'A'},{id:'b',title:'B'},{id:'c',title:'C'}];persist(copy(data))");
-  await a.element('syncNow').onclick();
+  await a.sync();
   a.run("const next=copy(data);next.routines[0].title='local';next.routines.pop();persist(next);server.notebook.routines[1].title='remote';server.notebook.routines.push({id:'d',title:'D'});server.revision='changed'");
-  await a.element('syncNow').onclick();
+  await a.sync();
   assert.equal(a.run("data.routines.map(r=>r.title).join(',')"),'local,remote,D');
   assert.equal(a.run("server.notebook.routines.map(r=>r.title).join(',')"),'local,remote,D');
   assert.equal(a.element('conflict').hidden,true);

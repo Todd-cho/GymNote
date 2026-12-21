@@ -191,3 +191,10 @@ nav button { flex: 1; padding: 9px 2px; white-space: nowrap; font-size: clamp(11
   .exercise-card summary { gap: 6px; padding: 12px 10px; }
   .exercise-card .set-count { font-size: 11px; }
 }
+
+#connected { border-top:1px solid var(--line); margin-top:10px; padding:12px 0; }
+#connected h3, #connected p { margin:0 0 6px; overflow-wrap:anywhere; }
+#syncState { color:var(--accent); font-size:13px; }
+#syncAlert, #loginStatus { color:#99452f; font-size:13px; }
+#conflict { background:var(--soft); padding:12px; border-radius:12px; }
+#conflict button { margin:4px 0; }
