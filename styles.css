@@ -168,10 +168,16 @@ dialog h2 { margin-top: 0; }
 
 nav button { flex: 1; padding: 9px 2px; white-space: nowrap; font-size: clamp(11px, 3.4vw, 13px); }
 .drag-handle { touch-action: none; user-select: none; cursor: grab; background: transparent; color: var(--accent); padding: 6px; min-width: 42px; font-size: 19px; flex-shrink: 0; }
-.dragging { opacity: .55; }
-.dragging .drag-handle { cursor: grabbing; }
-.drop-before { box-shadow: 0 -3px var(--accent); }
-.drop-after { box-shadow: 0 3px var(--accent); }
+.routine-item, .exercise-card { position: relative; transition: transform .18s ease; }
+.dragging.dragging { z-index: 5; background: #136451; color: white; transition: none; box-shadow: 0 8px 22px #123b3650; outline: 3px solid #73dfb5; }
+.dragging .drag-handle, .dragging .exercise-title, .dragging .set-count { color: white; cursor: grabbing; }
+.dragging::after { content: attr(data-position); position:absolute; top: 2px; right: 4px; background:#ffe49a; color:#23392f; font-weight:700; font-size:11px; padding:2px 7px; border-radius:10px; pointer-events:none; }
+#routineExercisePicker { height: clamp(250px, 42svh, 420px); overflow-y:auto; overscroll-behavior:contain; overflow-anchor:none; }
+.catalog-row { display:flex; align-items:center; gap:4px; }
+.catalog-row .exercise-button { flex:1; min-width:0; overflow-wrap:anywhere; padding:10px; }
+.catalog-row button:not(.exercise-button) { font-size:12px; padding:7px; min-width:40px; }
+#routineEditor { overflow-anchor:none; }
+@media (prefers-reduced-motion: reduce) { .routine-item, .exercise-card { transition:none; } }
 .history-card summary small { white-space: nowrap; margin-left: 12px; }
 .history-card summary strong { overflow-wrap: anywhere; }
 #activeRoutine:empty { display: none; }

@@ -9,6 +9,49 @@ function syncDecision(local, remote) {
   return 'conflict';
 }
 
+// JSONB may reorder object keys. Array order (especially routine order) is significant.
+function canonical(value) {
+  return JSON.stringify(value, (_,v) => v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v);
+}
+function mergeBooks(local, remote, base, choice) {
+  let collision = false;
+  function resolve(a,b,old) {
+    if (canonical(a) === canonical(b)) return a;
+    if (canonical(a) === canonical(old)) return b;
+    if (canonical(b) === canonical(old)) return a;
+    collision = true;
+    return choice === 'pull' ? b : a;
+  }
+  function records(field,books=[local,remote,base]) {
+    const [a,b,o] = books.map(book => new Map((book?.[field] || []).map(x=>[x.id,x])));
+    return [...new Set([...b.keys(),...a.keys()])].map(id=>resolve(a.get(id),b.get(id),o.get(id))).filter(Boolean);
+  }
+  const merged = {...remote, routines:records('routines'), workouts:records('workouts'), logs:records('logs'),
+    pendingByDate:{}, exercises:{}, hiddenExercises:[]};
+  for (const day of new Set([...Object.keys(local.pendingByDate),...Object.keys(remote.pendingByDate)])) {
+    const drafts = [local.pendingByDate[day],remote.pendingByDate[day],base?.pendingByDate[day]];
+    const entry = drafts[0] && drafts[1] ? {
+      ...drafts[1],
+      note:resolve(...drafts.map(d=>d?.note)),
+      routineTitle:resolve(...drafts.map(d=>d?.routineTitle)),
+      exercises:records('exercises',drafts)
+    } : resolve(...drafts);
+    if (entry) merged.pendingByDate[day] = entry;
+  }
+  const sets = new Map(merged.workouts.map(w=>[w.id,new Set(w.exercises.flatMap(e=>e.sets.map(s=>s.id)))]));
+  merged.logs = merged.logs.filter(log=>!log.workoutId || sets.get(log.workoutId)?.has(log.sourceSetId));
+  const hidden = [local,remote,base].map(book=>new Set(book?.hiddenExercises || []));
+  for (const key of new Set([...hidden[0],...hidden[1]])) {
+    if (resolve(...hidden.map(set=>set.has(key)))) merged.hiddenExercises.push(key);
+  }
+  for (const cat of new Set([...Object.keys(remote.exercises),...Object.keys(local.exercises)])) {
+    merged.exercises[cat] = [...new Set([...(remote.exercises[cat]||[]),...(local.exercises[cat]||[])])]
+      .filter(name=>!isHidden(merged,cat,name));
+  }
+  return collision && !choice ? null : merged;
+}
+
 (function initCloud() {
   const state = text => { $('syncState').textContent = text; };
   if (storageBlocked || !window.supabase) return state('연결 불가');
@@ -27,6 +70,15 @@ function syncDecision(local, remote) {
     timer = setTimeout(() => sync(), 500);
   }
   window.scheduleGymSync = schedule;
+  window.captureGymBase = () => {
+    if (data.cloudRevision && data.localRevision === data.cloudRevision && diskSnapshot) {
+      const {cloudRevision,localRevision,...notebook} = JSON.parse(diskSnapshot);
+      rememberBase({revision:cloudRevision,notebook});
+    }
+  };
+  function rememberBase(remote) {
+    try { localStorage.setItem(STORAGE_KEY+'-base',JSON.stringify(remote)); } catch { /* saved notebook remains intact */ }
+  }
   function restore(remote) {
     const next = remote.notebook;
     if (dirty || routineDraft) return state('편집을 마친 뒤 다시 동기화하세요');
@@ -35,6 +87,7 @@ function syncDecision(local, remote) {
       return state('클라우드 기록 형식 확인 필요');
     if (!persist({...next, localRevision:remote.revision, cloudRevision:remote.revision},true))
       return state('기기 저장 실패');
+    rememberBase(remote);
     draft = copy(data.pendingByDate[date] || {note:'',exercises:[]});
     expandedExercises.clear();
     routineCategory = Object.keys(data.exercises)[0];
@@ -55,11 +108,17 @@ function syncDecision(local, remote) {
       if (error) throw error;
       if (start !== diskSnapshot) return schedule();
       let action = syncDecision(data,remote);
+      if (action === 'ack' && data.cloudRevision === remote.revision) return state('동기화 완료');
       if (action === 'empty') return state('연결됨 · 첫 저장 대기');
       if (action === 'missing') return state('서버 기록을 찾을 수 없습니다');
       if (choice && (!previous || previous.revision !== remote?.revision || previous.snapshot !== start))
         return schedule();
       if (action === 'conflict') {
+        let saved;
+        try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY+'-base')); } catch {}
+        const base = saved?.revision === data.cloudRevision ? saved?.notebook : null;
+        const local = JSON.parse(start || JSON.stringify(data));
+        const merged = mergeBooks(local,remote.notebook,base,choice);
         if (choice) {
           const key = STORAGE_KEY + '-last-conflict-' + id;
           try {
@@ -71,20 +130,29 @@ function syncDecision(local, remote) {
             $('conflict').hidden = false;
             return state('백업 공간 부족 · 기록 변경 안 됨');
           }
-          action = choice;
         }
-        else {
+        if (!merged) {
           conflict = {...remote,snapshot:start};
           const summary = n => `루틴 ${n.routines.length}개 · 운동 ${n.workouts.length}회 · 중간 저장 ${Object.keys(n.pendingByDate).length}일`;
           $('useLocal').textContent = '이 기기 기록 유지 · ' + summary(data);
           $('useServer').textContent = '클라우드 기록 유지 · ' + summary(remote.notebook);
           $('cloud').open = true;
           $('conflict').hidden = false;
-          return state('기록 선택 필요');
+          return state('같은 기록이 양쪽에서 변경됨');
         }
+        if (dirty || routineDraft) return state('편집을 저장한 후 병합됩니다');
+        if (canonical(merged) === canonical(remote.notebook)) return restore(remote);
+        // Stage the union locally first. A racing write will retry against this base.
+        if (!persist({...merged,localRevision:uid(),cloudRevision:remote.revision},true)) return state('기기 저장 실패');
+        rememberBase(remote);
+        draft = copy(data.pendingByDate[date] || {note:'',exercises:[]});
+        renderRoutines(); renderHistory(); renderExerciseHistory(); renderDay();
+        action = 'push';
+
       }
       if (action === 'pull') return restore(remote);
       let revision = data.localRevision;
+      let synced = remote;
       if (action === 'push') {
         revision ||= uid();
         const {cloudRevision,localRevision,...notebook} = diskSnapshot ? JSON.parse(diskSnapshot) : copy(data);
@@ -93,8 +161,13 @@ function syncDecision(local, remote) {
           : table().insert({...row,user_id:id});
         const result = await write.select('revision').single();
         if (token !== generation) return;
-        if (result.error) throw result.error;
+        if (result.error) {
+          if (['PGRST116','23505'].includes(result.error.code)) return schedule();
+          throw result.error;
+        }
+        synced = row;
       }
+      rememberBase(synced);
       if (data.cloudRevision !== revision) {
         const next = JSON.parse(diskSnapshot || JSON.stringify(data));
         next.cloudRevision = revision;
@@ -143,8 +216,8 @@ function syncDecision(local, remote) {
     a.href=url; a.download='GymNote-'+today()+'.json'; a.click();
     setTimeout(()=>URL.revokeObjectURL(url),10000);
   };
-  $('useServer').onclick = () => { if (conflict && confirm('기기 기록을 클라우드 기록으로 교체할까요?')) return sync('pull'); };
-  $('useLocal').onclick = () => { if (conflict && confirm('클라우드 기록을 이 기기 기록으로 교체할까요?')) return sync('push'); };
+  $('useServer').onclick = () => { if (conflict && confirm('충돌한 항목에 클라우드 변경을 적용할까요?')) return sync('pull'); };
+  $('useLocal').onclick = () => { if (conflict && confirm('충돌한 항목에 이 기기 변경을 적용할까요?')) return sync('push'); };
   window.addEventListener('online',schedule);
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden) schedule(); });
 })();

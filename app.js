@@ -26,6 +26,11 @@ try {
 }
 data.exercises = Object.fromEntries([...new Set([...Object.keys(defaultExercises),...Object.keys(data.exercises || {})])].map(category => [category,[...new Set([...(defaultExercises[category] || []),...(data.exercises?.[category] || [])])]]));
 data = migrateData(data);
+function catalogKey(category,name) { return JSON.stringify([category,normalizeName(name)]); }
+function isHidden(book,category,name) { return book.hiddenExercises?.includes(catalogKey(category,name)); }
+for (const [category,names] of Object.entries(data.exercises)) {
+  data.exercises[category] = names.filter(name=>!isHidden(data,category,name));
+}
 let date = today();
 let draft = copy(data.pendingByDate[date] || {note:'',exercises:[]});
 let dirty = false;
@@ -39,7 +44,7 @@ function persist(next, fromCloud = false) {
   try {
     if (storageBlocked) throw Error('기존 저장 데이터를 읽을 수 없어 덮어쓰기를 중단했습니다.');
     if (localStorage.getItem(STORAGE_KEY) !== diskSnapshot) throw Error('다른 창에서 기록이 변경되었습니다. 현재 내용을 따로 보관한 뒤 새로고침해 주세요.');
-    if (!fromCloud) next.localRevision = uid();
+    if (!fromCloud) { window.captureGymBase?.(); next.localRevision = uid(); }
     const serialized = JSON.stringify(next);
     localStorage.setItem(STORAGE_KEY,serialized);
     if (localStorage.getItem(STORAGE_KEY) !== serialized) throw Error('저장 내용을 확인하지 못했습니다.');
@@ -99,6 +104,8 @@ function enableSorting(list, rowSelector, items, refresh) {
     const rows = [...list.querySelectorAll(rowSelector)];
     const from = Number(handle.dataset.drag);
     drag = {rows, from, to:from, id:event.pointerId, y:event.clientY, start:event.clientY};
+    drag.rects = rows.map(row=>row.getBoundingClientRect());
+    drag.scroll = window.scrollY || 0;
     rows[from].classList.add('dragging');
     function track() {
       const edge = 64;
@@ -112,16 +119,23 @@ function enableSorting(list, rowSelector, items, refresh) {
     track();
   };
   function updateTarget() {
-    const {rows,from,y} = drag;
+    const {rows,from,y,rects} = drag;
+    const dy = y - drag.start + (window.scrollY || 0) - drag.scroll;
+    const center = rects[from].top + rects[from].height/2 + dy;
     let to = from;
     rows.forEach((row,i) => {
-      row.classList.remove('drop-before','drop-after');
-      const rect = row.getBoundingClientRect();
-      if (i < from && y < rect.top+rect.height/2) to = Math.min(to,i);
-      if (i > from && y > rect.top+rect.height/2) to = i;
+      const rect = rects[i];
+      if (i < from && center < rect.top+rect.height/2) to = Math.min(to,i);
+      if (i > from && center > rect.top+rect.height/2) to = i;
     });
     drag.to = to;
-    if (to !== from) rows[to].classList.add(to < from ? 'drop-before' : 'drop-after');
+    const gap = rects.length > 1 ? rects[1].top-rects[0].top-rects[0].height : 0;
+    const step = rects[from].height + gap;
+    rows.forEach((row,i)=>{
+      const shift = i === from ? dy : i > from && i <= to ? -step : i < from && i >= to ? step : 0;
+      row.style.transform = `translateY(${shift}px)`;
+    });
+    rows[from].dataset.position = (to+1)+' / '+rows.length;
   }
   list.onpointermove = event => {
     if (drag && event.pointerId === drag.id) {
@@ -134,7 +148,11 @@ function enableSorting(list, rowSelector, items, refresh) {
     const {rows,from,to,frame} = drag;
     drag = null;
     cancelAnimationFrame(frame);
-    rows.forEach(row => row.classList.remove('dragging','drop-before','drop-after'));
+    rows.forEach(row => {
+      row.style.transform = '';
+      delete row.dataset.position;
+      row.classList.remove('dragging');
+    });
     if (event.type !== 'pointerup' || from === to) return;
     const order = items();
     order.splice(to,0,order.splice(from,1)[0]);
@@ -261,6 +279,7 @@ function validateExercises(exercises) {
 }
 function rememberExercises(next, items) {
   items.forEach(item => {
+    if (isHidden(next,item.category,item.exercise)) return;
     const names = next.exercises[item.category] ||= [];
     if (!names.some(name => normalizeName(name) === normalizeName(item.exercise))) names.push(item.exercise);
   });
@@ -364,7 +383,7 @@ function exerciseSuggestions(query) {
   if (!key) return [];
   const items = [...data.logs, ...data.workouts.flatMap(w => w.exercises), ...Object.values(data.pendingByDate).flatMap(d => d.exercises), ...data.routines.flatMap(r => r.exerciseItems || []), ...Object.entries(data.exercises).flatMap(([category, names]) => names.map(exercise => ({category, exercise})))];
   const unique = new Map();
-  items.forEach(item => { if (normalizeName(item.exercise).includes(key) && !unique.has(normalizeName(item.exercise))) unique.set(normalizeName(item.exercise), {category: item.category, exercise: item.exercise}); });
+  items.forEach(item => { if (!isHidden(data,item.category,item.exercise) && normalizeName(item.exercise).includes(key) && !unique.has(normalizeName(item.exercise))) unique.set(normalizeName(item.exercise), {category: item.category, exercise: item.exercise}); });
   return [...unique.values()].sort((a, b) => Number(normalizeName(b.exercise).startsWith(key)) - Number(normalizeName(a.exercise).startsWith(key)) || a.exercise.localeCompare(b.exercise, 'ko')).slice(0, 12);
 }
 let suggestions = [];
@@ -406,13 +425,15 @@ function renderEditor() {
   $('routineItems').innerHTML = routineDraft.exerciseItems.map((item, i) => `<div class="routine-item" data-routine-index="${i}"><span class="routine-item-name">${i+1}. ${escapeHtml(item.exercise)}</span>${dragHandle(i, item.exercise)}<button type="button" class="secondary" data-remove-routine="${i}" aria-label="${escapeHtml(item.exercise)} 루틴에서 삭제">×</button></div>`).join('') || '<p class="hint">아래에서 운동을 골라 루틴에 추가하세요.</p>';
   renderRoutineChoices();
 }
-function renderRoutineChoices() {
+function renderRoutineChoices(refreshCategories = true) {
   if (!routineDraft) return;
-  $('routineCategoryStrip').innerHTML = Object.keys(data.exercises).map(category => `<button type="button" class="category-button ${category === routineCategory ? 'active' : ''}" data-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('');
+  if (refreshCategories) $('routineCategoryStrip').innerHTML = Object.keys(data.exercises).map(category => `<button type="button" class="category-button ${category === routineCategory ? 'active' : ''}" data-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`).join('');
   const query = normalizeName($('inlineExerciseName').value);
   $('routineExercisePicker').innerHTML = (data.exercises[routineCategory] || []).filter(name => normalizeName(name).includes(query)).map(name => {
     const selected = routineDraft.exerciseItems.some(item => same(item, {category: routineCategory, exercise: name}));
-    return `<button type="button" class="exercise-button ${selected ? 'selected' : ''}" data-name="${escapeHtml(name)}"><span><strong>${escapeHtml(name)}</strong><small>${selected ? '루틴에 추가됨' : escapeHtml(routineCategory) + ' 운동'}</small></span><span>${selected ? '−' : '+'}</span></button>`;
+    return `<div class="catalog-row"><button type="button" class="exercise-button ${selected ? 'selected' : ''}" data-name="${escapeHtml(name)}"><span><strong>${escapeHtml(name)}</strong><small>${selected ? '루틴에 추가됨' : escapeHtml(routineCategory) + ' 운동'}</small></span><span>${selected ? '−' : '+'}</span></button>
+      <button type="button" class="secondary" data-rename="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 이름 수정">수정</button>
+      <button type="button" class="danger" data-hide="${escapeHtml(name)}" aria-label="${escapeHtml(name)} 목록에서 삭제">삭제</button></div>`;
   }).join('') || '<p class="empty">검색 결과가 없습니다. 운동 추가를 누르면 새 운동으로 추가됩니다.</p>';
 }
 function toggleRoutineExercise(exercise) {
@@ -501,15 +522,51 @@ $('exerciseList').onclick=event=>{
   changed();renderDay();
 };
 document.querySelectorAll('[data-view]').forEach(button => button.onclick = () => showView(button.dataset.view));
-$('closeRoutineEditor').onclick = () => { if (routineDraft && !confirm('저장하지 않은 루틴 편집을 닫을까요?')) return; routineDraft = null; renderEditor(); renderRoutines(); };
-$('inlineExerciseName').oninput = renderRoutineChoices;
+$('closeRoutineEditor').onclick = () => { if (routineDraft && !confirm('저장하지 않은 루틴 편집을 닫을까요?')) return; routineDraft = null; renderEditor(); renderRoutines(); window.scheduleGymSync?.(); };
+$('inlineExerciseName').oninput = () => {
+  renderRoutineChoices(false);
+  $('routineExercisePicker').scrollTop = 0;
+};
 $('routineCategoryStrip').onclick = event => { const button = event.target.closest('[data-category]'); if (button) { routineCategory = button.dataset.category; renderRoutineChoices(); } };
-$('routineExercisePicker').onclick = event => { const button = event.target.closest('[data-name]'); if (button) toggleRoutineExercise(button.dataset.name); };
+function editCatalog(category, name, replacement) {
+  const next = copy(data), names = next.exercises[category];
+  const index = names.indexOf(name);
+  if (index < 0 || replacement === name) return;
+  if (replacement && names.some((n,i)=>i !== index && normalizeName(n) === normalizeName(replacement)))
+    return message('이미 있는 운동입니다');
+  const hidden = new Set(next.hiddenExercises || []);
+  hidden.add(catalogKey(category,name));
+  if (replacement) {
+    names[index] = replacement;
+    hidden.delete(catalogKey(category,replacement));
+  } else names.splice(index,1);
+  next.hiddenExercises = [...hidden];
+  function rename(routine) {
+    if (replacement) for (const item of routine?.exerciseItems || [])
+      if (item.category === category && item.exercise === name) item.exercise = replacement;
+  }
+  next.routines.forEach(rename);
+  if (!persist(next)) return;
+  rename(routineDraft);
+  renderEditor();
+}
+$('routineExercisePicker').onclick = event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const {name,rename,hide} = button.dataset;
+  if (name) toggleRoutineExercise(name);
+  if (rename) {
+    const value = prompt('운동 목록과 루틴에서 사용할 새 이름을 입력하세요. 과거 기록은 유지됩니다.',rename)?.trim();
+    if (value) editCatalog(routineCategory,rename,value);
+  }
+  if (hide && confirm(hide+'을 운동 목록에서 삭제할까요? 기존 루틴과 운동 기록은 유지됩니다.'))
+    editCatalog(routineCategory,hide,null);
+};
 $('inlineExerciseForm').onsubmit = event => {
   event.preventDefault(); const name = $('inlineExerciseName').value.trim(); if (!name) return;
   const names = data.exercises[routineCategory];
   const existing = names.find(value => normalizeName(value) === normalizeName(name));
-  if (!existing) names.push(name);
+  if (!existing) { names.push(name); data.hiddenExercises = (data.hiddenExercises || []).filter(k=>k!==catalogKey(routineCategory,name)); }
   const item = {category: routineCategory, exercise: existing || name};
   if (!routineDraft.exerciseItems.some(value => same(value, item))) routineDraft.exerciseItems.push(item);
   $('inlineExerciseName').value = ''; renderEditor();

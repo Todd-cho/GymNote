@@ -185,7 +185,7 @@ test('pointer drag skips multiple rows and cancellation keeps the order',()=>{
     globalThis.cancelAnimationFrame=()=>{};
     const list=$('exerciseList');
     list.querySelectorAll=()=>[0,1,2].map(i=>({
-      classList:{add(){},remove(){}},getBoundingClientRect:()=>({top:i*60,height:60})
+      style:{},dataset:{},classList:{add(){},remove(){}},getBoundingClientRect:()=>({top:i*60,height:60})
     }));
     list.querySelector=()=>({focus(){}});
     const handle={dataset:{drag:'0'},setPointerCapture(){}};
@@ -230,31 +230,29 @@ test('sync restores routines and workouts to a new device and protects concurren
   assert.equal(b.run('data.workouts.length'),1);
   b.run(setup+"saveDay();server.revision='another-device'");
   await b.element('syncNow').onclick();
-  assert.equal(b.element('conflict').hidden,false);
-  assert.equal(b.run('server.notebook.workouts.length'),1);
-  assert.equal(b.run('data.workouts.length'),2);
-  await b.element('syncNow').onclick();
-  assert.match(b.element('useLocal').textContent,/운동 2회/);
-  await b.element('useLocal').onclick();
+  assert.equal(b.element('conflict').hidden,true);
   assert.equal(b.run('server.notebook.workouts.length'),2);
-  const saved=JSON.parse(b.storage.get('gymnote-notebook-v5-last-conflict-user'));
-  assert.equal(saved.device.workouts.length,2);
-  assert.equal(saved.cloud.workouts.length,1);
+  assert.equal(b.run('data.workouts.length'),2);
 });
-test('cloud selection works without file download and stops on backup failure',async()=>{
+test('only concurrent changes to the same routine need a choice, unrelated records survive',async()=>{
   const a=cloudApp();
-  a.run("server={revision:'remote',notebook:copy(data)};"+setup+"saveDay()");
+  a.run("data.routines=[{id:'r',title:'local'}];"+setup+"saveDay();server={revision:'remote',notebook:{...copy(data),routines:[{id:'r',title:'remote'},{id:'other',title:'extra'}],workouts:[],logs:[]}}");
   await a.element('syncNow').onclick();
-  const b=cloudApp();
-  b.run("server={revision:'remote',notebook:copy(data)};"+setup+"saveDay()");
-  await b.element('syncNow').onclick();
-  b.fail();
-  await b.element('useServer').onclick();
-  assert.equal(b.run('data.workouts.length'),1);
-  assert.equal(b.element('conflict').hidden,false);
+  assert.equal(a.element('conflict').hidden,false);
   await a.element('useServer').onclick();
-  assert.equal(a.run('data.workouts.length'),0);
-  assert.equal(a.element('conflict').hidden,true);
+  assert.equal(a.run('data.workouts.length'),1);
+  assert.equal(a.run('data.routines[0].title'),'remote');
+  assert.equal(a.run('server.notebook.routines.length'),2);
+  assert.ok(a.storage.has('gymnote-notebook-v5-last-conflict-user'));
+});
+test('failed backup prevents conflict resolution',async()=>{
+  const a=cloudApp();
+  a.run("data.routines=[{id:'r',title:'local'}];server={revision:'remote',notebook:{...copy(data),routines:[{id:'r',title:'other'}]}}");
+  await a.element('syncNow').onclick();
+  a.fail();
+  await a.element('useServer').onclick();
+  assert.equal(a.run('data.routines[0].title'),'local');
+  assert.equal(a.element('conflict').hidden,false);
 });
 test('a disconnected save stays local until retry, then uploads the latest checkpoint',async()=>{
   const a=cloudApp();
@@ -304,4 +302,32 @@ test('cancel and failed writes keep records intact; last exercise removes empty 
   assert.equal(a.run('confirm=()=>true;deleteRecord(data.workouts[0].id)'),false);
   assert.equal(a.run('data.workouts.length'),1);
   assert.equal(b.run("deleteRecord(data.workouts[0].id,'e1');data.workouts.length"),0);
+});
+
+test('catalog rename propagates to routines; removal survives restart without deleting history',()=>{
+  const a=app();
+  a.run(setup+"saveDay();data.routines=[{id:'r',title:'가슴',exerciseItems:[{category:'가슴',exercise:'벤치 프레스'}]}];routineDraft=copy(data.routines[0]);editCatalog('가슴','벤치 프레스','바벨 벤치');");
+  assert.equal(a.run('routineDraft.exerciseItems[0].exercise'),'바벨 벤치');
+  a.run("editCatalog('가슴','바벨 벤치',null);editCatalog('가슴','딥스',null)");
+  const b=reload(a);
+  assert.equal(b.run("data.exercises['가슴'].some(n=>['딥스','벤치 프레스','바벨 벤치'].includes(n))"),false);
+  assert.equal(b.run("exerciseSuggestions('바벨 벤치').some(e=>e.exercise==='바벨 벤치')"),false);
+  assert.equal(b.run("exerciseSuggestions('바벨 벤치').some(e=>e.exercise==='인클라인 바벨 벤치 프레스')"),true);
+  assert.equal(b.run('data.routines[0].exerciseItems[0].exercise'),'바벨 벤치');
+  assert.equal(b.run("data.workouts[0].exercises[0].exercise"),'벤치 프레스');
+});
+test('independent edits, deletion and new routines merge across devices',async()=>{
+  const a=cloudApp();
+  a.run("data.routines=[{id:'a',title:'A'},{id:'b',title:'B'},{id:'c',title:'C'}];persist(copy(data))");
+  await a.element('syncNow').onclick();
+  a.run("const next=copy(data);next.routines[0].title='local';next.routines.pop();persist(next);server.notebook.routines[1].title='remote';server.notebook.routines.push({id:'d',title:'D'});server.revision='changed'");
+  await a.element('syncNow').onclick();
+  assert.equal(a.run("data.routines.map(r=>r.title).join(',')"),'local,remote,D');
+  assert.equal(a.run("server.notebook.routines.map(r=>r.title).join(',')"),'local,remote,D');
+  assert.equal(a.element('conflict').hidden,true);
+});
+test('same-day independent checkpoints merge; JSONB key order does not trigger a conflict',()=>{
+  const a=cloudApp();
+  a.run("const left=copy(data),right=copy(data);left.routines=[{id:'1',title:'A'}];right.routines=[{title:'A',id:'1'}];left.pendingByDate[date]={note:'',exercises:[{id:'a'}]};right.pendingByDate[date]={note:'',exercises:[{id:'b'}]}");
+  assert.equal(a.run('mergeBooks(left,right,null).pendingByDate[date].exercises.length'),2);
 });
